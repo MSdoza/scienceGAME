@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地層発掘パズル - 目指せ！伝説の古生物学者</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: M PLUS Rounded 1c & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+            background-color: #f4efe6;
+            background-image: radial-gradient(#d8cebe 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #3e362e;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 発掘マスの立体感とホバー演出 */
+        .grid-cell {
+            position: relative;
+            transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        .grid-cell:not(.revealed):hover {
+            filter: brightness(1.1);
+            transform: scale(1.04);
+            z-index: 10;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .grid-cell:not(.revealed):active {
+            transform: scale(0.95);
+        }
+
+        /* 掘り起こされたマス */
+        .grid-cell.revealed {
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+            border-color: rgba(0, 0, 0, 0.3);
+        }
+
+        /* 断層の境界線表現 */
+        .fault-border-right {
+            border-right: 4px dashed #fef08a !important;
+            box-shadow: inset -2px 0 6px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 発見・自動オープン時のアニメーション */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* フィールドノート風の紙の質感 */
+        .notebook-card {
+            background: #fffdf9;
+            border: 2px solid #d5c7b2;
+            box-shadow: 0 5px 0 #d5c7b2, 0 8px 18px rgba(62, 54, 46, 0.08);
+        }
+
+        /* Chromebook等の横長画面でスクロールなしに100vhに収めるレイアウト */
+        @media (min-width: 768px) {
+            html, body {
+                height: 100vh;
+                overflow: hidden;
+            }
+        }
+        /* 右側メイン盤面を高さに合わせて最大正方形にする */
+        .board-square {
+            width: min(100%, calc(100vh - 56px));
+            height: min(100%, calc(100vh - 56px));
+            max-width: 680px;
+            max-height: 680px;
+        }
+        @media (max-width: 767px) {
+            .board-square {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 1 / 1;
+                max-width: 440px;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row p-2 sm:p-3 gap-2.5 sm:gap-3">
+
+    <!-- 左サイドパネル（情報・操作・調査ノート） -->
+    <aside class="w-full md:w-[340px] lg:w-[380px] md:h-full shrink-0 flex flex-col gap-2 md:overflow-y-auto pr-0 md:pr-0.5">
+
+        <!-- タイトル・ステージ・クリック数・お題 -->
+        <header class="notebook-card rounded-2xl p-3 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2 border-b-2 border-dashed border-[#e5dac9] pb-1.5">
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-[#4a3f35] leading-tight">地層発掘パズル</h1>
+                    <p class="text-[10px] sm:text-[11px] text-[#7c6f62] font-bold">逆転なしの法則＆クイズで目的の化石を探せ！</p>
+                </div>
+                <button id="reset-game-btn" class="shrink-0 text-[10px] sm:text-[11px] font-bold bg-[#f3f4f6] hover:bg-[#e5e7eb] text-[#4b5563] px-2 py-1 rounded-lg border border-[#d1d5db] transition active:scale-95" title="ステージ1からやり直す">
+                    リセット
+                </button>
+            </div>
+
+            <!-- ステージ＆クリック数 -->
+            <div class="flex items-center justify-between gap-1.5 text-xs font-bold">
+                <div class="flex-1 text-center bg-[#e9dfd0] text-[#4a3f35] px-2 py-1 rounded-xl border border-[#d5c7b2]">
+                    Stage <span id="stage-num" class="text-sm sm:text-base text-[#b45309]">1</span>/5
+                </div>
+                <div class="flex-1 text-center bg-[#fef3c7] text-[#92400e] px-2 py-1 rounded-xl border border-[#fcd34d]">
+                    今回 <span id="stage-clicks" class="text-sm sm:text-base">0</span>
+                </div>
+                <div class="flex-1 text-center bg-[#dcfce7] text-[#166534] px-2 py-1 rounded-xl border border-[#86efac]">
+                    合計 <span id="total-clicks" class="text-sm sm:text-base">0</span>
+                </div>
+            </div>
+
+            <!-- お題表示エリア -->
+            <div class="flex flex-col gap-1.5 bg-[#f8f3ea] rounded-xl p-2 border border-[#e5dac9]">
+                <div class="flex items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="shrink-0 bg-[#c2410c] text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded shadow-sm">お題</span>
+                        <span id="target-icon" class="text-2xl leading-none shrink-0">🐚</span>
+                        <span class="text-sm font-extrabold text-[#292524] truncate">
+                            <span id="target-name" class="text-base text-[#b91c1c] underline decoration-2 underline-offset-4">アンモナイト</span>
+                        </span>
+                    </div>
+                    <button id="hint-btn" class="shrink-0 text-[10px] sm:text-[11px] font-bold bg-[#e0f2fe] hover:bg-[#bae6fd] text-[#0369a1] px-2 py-1 rounded-lg border border-[#7dd3fc] transition active:scale-95">
+                        時代ヒント
+                    </button>
+                </div>
+                <span id="stage-gimmick-badge" class="hidden self-start text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-[#7c2d12] text-amber-200 animate-pulse">
+                    断層あり
+                </span>
+            </div>
+
+            <!-- 時代ヒント表示用 -->
+            <div id="hint-box" class="hidden text-[11px] font-bold text-[#0369a1] bg-[#f0f9ff] px-2.5 py-1.5 rounded-lg border border-[#bae6fd] leading-snug">
+                <!-- JSで挿入 -->
+            </div>
+        </header>
+
+        <!-- 最新の発掘ステータスバー -->
+        <div id="last-result-bar" class="notebook-card rounded-xl px-3 py-2 flex flex-col gap-1 border-l-8 border-l-[#b45309]">
+            <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[10px] font-extrabold bg-[#e9dfd0] text-[#5c4d3c] px-2 py-0.5 rounded">最新の発掘</span>
+                <span id="last-result-badge" class="shrink-0 hidden text-[10px] font-extrabold px-2 py-0.5 rounded-lg"></span>
+            </div>
+            <div class="flex items-center gap-1.5 min-w-0">
+                <span id="last-result-icon" class="text-lg leading-none hidden shrink-0"></span>
+                <span id="last-result-text" class="text-xs font-extrabold text-[#4a3f35] leading-snug">マスをタップして発掘を開始しよう！</span>
+            </div>
+        </div>
+
+        <!-- 調査ノート（時代が判明した地層） -->
+        <section class="notebook-card rounded-2xl p-2.5 flex-1 min-h-[76px] flex flex-col">
+            <div class="flex items-center justify-between mb-1.5">
+                <h2 class="text-xs font-extrabold text-[#4a3f35]">調査ノート（確定した地層）</h2>
+                <span class="text-[10px] font-bold text-[#7c6f62]">クイズ正解で記録</span>
+            </div>
+            <div id="discovery-log" class="flex flex-wrap gap-1.5 items-start content-start overflow-y-auto">
+                <span class="text-[11px] text-[#9c8e7e] font-bold">まだ時代が判明した地層はありません。</span>
+            </div>
+        </section>
+
+        <!-- 凡例（ルール要約） -->
+        <div class="notebook-card rounded-2xl p-2.5 text-[10px] sm:text-[11px] font-bold text-[#5c4d3c] flex flex-col gap-1">
+            <div>・数字＝<strong>周囲8マスの化石数</strong>（外れ枠・44マス）</div>
+            <div>・示相化石＝環境クイズで<strong>最大10マス開く</strong>（8マス）</div>
+            <div>・示準化石＝時代クイズで<strong>層全体に新/中/古</strong>（計12マス）</div>
+        </div>
+
+    </aside>
+
+    <!-- 右メインエリア（8×8盤面を画面高さいっぱいに大きく表示） -->
+    <main class="flex-1 min-w-0 md:h-full notebook-card rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center">
+        <div class="w-full max-w-[680px] flex justify-between items-center text-[10px] sm:text-xs font-bold text-[#7c6f62] mb-1 px-1">
+            <span>▲ 新しい層（新生代）</span>
+            <span class="text-[#b45309]">同じ色＝同じ時代</span>
+            <span>▼ 古い層（古生代）</span>
+        </div>
+
+        <!-- 8x8 グリッド（正方形を維持しつつ最大化） -->
+        <div id="grid-container" class="board-square grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border-4 border-[#5c4d3c] shadow-lg bg-[#3e362e]">
+            <!-- JavaScriptでマスを生成 -->
+        </div>
+    </main>
+
+    <!-- クイズモーダル（時代当て＆示相化石の環境クイズ共通） -->
+    <div id="quiz-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div id="quiz-card" class="bg-[#fffdf9] border-4 border-[#0284c7] rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop">
+            <div class="flex items-center gap-3 mb-3">
+                <span id="quiz-icon" class="text-4xl bg-[#f1f5f9] p-2 rounded-2xl border border-[#cbd5e1]">🐚</span>
+                <div>
+                    <span id="quiz-type-badge" class="text-[10px] font-extrabold text-white bg-[#0284c7] px-2.5 py-0.5 rounded-full">地質時代クイズ</span>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-[#0c4a6e] mt-1" id="quiz-title">「〇〇」が見つかった！</h3>
+                </div>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-[#334155] bg-[#f1f5f9] p-3 rounded-xl mb-3.5 leading-relaxed" id="quiz-question"></p>
+            <div id="quiz-options" class="flex flex-col gap-2 mb-3">
+                <!-- 選択肢ボタン -->
+            </div>
+            <div id="quiz-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm font-bold mb-3 leading-relaxed"></div>
+            <button id="quiz-close-btn" class="hidden w-full py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-extrabold shadow-md transition active:scale-95">
+                発掘に戻る
+            </button>
+        </div>
+    </div>
+
+    <!-- ステージクリア モーダル -->
+    <div id="clear-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-[#fffdf9] border-4 border-[#d97706] rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-pop">
+            <div id="clear-icon" class="text-5xl mb-2 animate-bounce">🎉</div>
+            <h3 class="text-2xl font-extrabold text-[#b45309] mb-1">発見成功！</h3>
+            <p class="text-sm sm:text-base font-bold text-[#57534e] mb-4" id="clear-desc"></p>
+            <div class="bg-[#fef3c7] border-2 border-[#fcd34d] rounded-2xl p-3 mb-5">
+                <div class="text-xs font-bold text-[#92400e]">このステージのクリック数</div>
+                <div class="text-3xl font-extrabold text-[#b45309]"><span id="clear-stage-clicks">0</span> 回</div>
+            </div>
+            <button id="next-stage-btn" class="w-full py-3 rounded-xl bg-[#d97706] hover:bg-[#b45309] text-white font-extrabold text-base sm:text-lg shadow-lg transition active:scale-95">
+                次のステージへ ▶
+            </button>
+        </div>
+    </div>
+
+    <!-- 全ステージクリア（結果＆称号）モーダル -->
+    <div id="result-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-[#fffdf9] border-4 border-[#15803d] rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-pop">
+            <div class="text-5xl mb-1">🏆</div>
+            <p class="text-[11px] font-extrabold text-[#15803d] tracking-widest uppercase">ALL STAGES CLEAR!</p>
+            <h3 class="text-2xl font-extrabold text-[#14532d] mb-4">全5ステージ発掘完了！</h3>
+
+            <div class="bg-[#f0fdf4] border-2 border-[#86efac] rounded-2xl p-4 mb-5">
+                <div class="text-xs font-bold text-[#166534] mb-1">合計クリック数</div>
+                <div class="text-4xl font-extrabold text-[#15803d] mb-3"><span id="result-total-clicks">0</span> 回</div>
+                <div class="border-t border-[#bbf7d0] pt-3">
+                    <div class="text-xs font-bold text-[#166534] mb-1">あなたの称号</div>
+                    <div id="result-title" class="text-xl sm:text-2xl font-extrabold text-[#b45309]">伝説の古生物学者</div>
+                    <p id="result-comment" class="text-xs font-bold text-[#4b5563] mt-1.5"></p>
+                </div>
+            </div>
+
+            <button id="retry-btn" class="w-full py-3 rounded-xl bg-[#15803d] hover:bg-[#166534] text-white font-extrabold text-base sm:text-lg shadow-lg transition active:scale-95">
+                もう一度遊ぶ
+            </button>
+        </div>
+    </div>
+
+    <!-- ゲームロジック -->
+    <script>
+        // ===== データ定義 =====
+        const ERAS = {
+            cenozoic: { id: 'cenozoic', name: '新生代', short: '新', badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-300', cellBadge: 'bg-emerald-600 text-white', hint: 'もっとも新しい時代（哺乳類の時代）。一番上の地層にあるよ！' },
+            mesozoic: { id: 'mesozoic', name: '中生代', short: '中', badgeColor: 'bg-amber-100 text-amber-800 border-amber-300', cellBadge: 'bg-amber-600 text-white', hint: '恐竜やアンモナイトが栄えた時代。新生代の下、古生代の上にあるよ！' },
+            paleozoic: { id: 'paleozoic', name: '古生代', short: '古', badgeColor: 'bg-purple-100 text-purple-800 border-purple-300', cellBadge: 'bg-purple-600 text-white', hint: 'もっとも古い時代（無脊椎動物・魚類の時代）。一番下の地層にあるよ！' }
+        };
+
+        // 示準化石一覧（セル内は絵文字のみ、名前はステータスバーとクイズで表示）
+        const INDEX_FOSSILS = [
+            // 新生代
+            { name: 'ビカリア', icon: '🐌', era: 'cenozoic' },
+            { name: 'マンモス', icon: '🦣', era: 'cenozoic' },
+            { name: 'ナウマンゾウ', icon: '🐘', era: 'cenozoic' },
+            // 中生代
+            { name: 'アンモナイト', icon: '🐚', era: 'mesozoic' },
+            { name: '始祖鳥', icon: '🦅', era: 'mesozoic' },
+            { name: 'ティラノサウルス', icon: '🦖', era: 'mesozoic' },
+            // 古生代
+            { name: '三葉虫', icon: '🪲', era: 'paleozoic' },
+            { name: 'フズリナ', icon: '🌾', era: 'paleozoic' },
+            { name: 'ウミユリ', icon: '🪷', era: 'paleozoic' }
+        ];
+
+        // 示相化石一覧（環境クイズ用：正解で未発掘の外れ枠を最大10マスオープン）
+        const FACIES_FOSSILS = [
+            {
+                name: 'サンゴ',
+                icon: '🪸',
+                question: '「サンゴ」の化石が出た！この地層ができた当時の環境は？',
+                options: ['あたたかくてきれいな浅い海', '冷たくて深い海の底', '気温の低い高山やツンドラ'],
+                answerIdx: 0,
+                desc: 'サンゴはあたたかく、日光が届くきれいな浅い海に生息します。'
+            },
+            {
+                name: 'シジミ',
+                icon: '🦪',
+                question: '「シジミ」の化石が出た！この地層ができた当時の環境は？',
+                options: ['塩分の濃い外洋の底', '河口や湖（淡水〜汽水）', '乾燥した砂漠のオアシス'],
+                answerIdx: 1,
+                desc: 'シジミは淡水と海水が混ざる河口や、湖の泥底にすむ貝です。'
+            },
+            {
+                name: 'ブナ',
+                icon: '🍂',
+                question: '「ブナ」の葉の化石が出た！この地層ができた当時の環境は？',
+                options: ['熱帯雨林のジャングル', '温帯〜冷温帯のやや冷涼な陸上', '一年中氷におおわれた海'],
+                answerIdx: 1,
+                desc: 'ブナは日本でも山地など、やや冷涼な気候の陸上に生育します。'
+            },
+            {
+                name: 'アサリ',
+                icon: '🐚',
+                question: '「アサリ」の化石が出た！この地層ができた当時の環境は？',
+                options: ['浅い海の砂や泥の底', '数千メートルの深海', '乾いた火山灰の台地'],
+                answerIdx: 0,
+                desc: 'アサリは干潟や浅い海の砂地・泥地に多く生息しています。'
+            },
+            {
+                name: 'ホタテ',
+                icon: ' scallop'.trim() ? '🐚' : '🐚',
+                question: '「ホタテ」の化石が出た！この地層ができた当時の環境は？',
+                options: ['赤道直下のサンゴ礁', '冷たい（寒流の流れる）浅い海', '塩分のない川の上流'],
+                answerIdx: 1,
+                desc: 'ホタテガイは北海道など、冷たくて浅い海に生息する示相化石です。'
+            }
+        ];
+
+        // 地層の色パレット（識別しやすいアースカラー）
+        const LAYER_PALETTE = [
+            { name: '黄土色', hex: '#d4a373' },
+            { name: '赤茶色', hex: '#b56547' },
+            { name: 'オリーブ', hex: '#8a9a5b' },
+            { name: '砂色', hex: '#c8b68e' },
+            { name: '灰緑色', hex: '#6f8f85' },
+            { name: '青灰色', hex: '#6b7c93' },
+            { name: 'こげ茶', hex: '#7f5539' },
+            { name: '赤褐色', hex: '#9e5a5a' }
+        ];
+
+        // ===== ゲーム状態 =====
+        const GRID_SIZE = 8; // 8列×8行（全64マス）
+        const TOTAL_STAGES = 5;
+
+        let currentStage = 1;
+        let stageClicks = 0;
+        let totalClicks = 0;
+        let stageCleared = false;
+        let targetFossil = null;
+        let grid = []; // [r][c]
+        let layerInfoList = []; // { layerId, colorObj, era, eraRevealed }
+        let stageGimmick = 'none'; // 'none' | 'fault' | 'fold'
+        let faultCol = 3;
+
+        // DOM要素
+        const gridEl = document.getElementById('grid-container');
+        const stageNumEl = document.getElementById('stage-num');
+        const stageClicksEl = document.getElementById('stage-clicks');
+        const totalClicksEl = document.getElementById('total-clicks');
+        const targetIconEl = document.getElementById('target-icon');
+        const targetNameEl = document.getElementById('target-name');
+        const gimmickBadgeEl = document.getElementById('stage-gimmick-badge');
+        const hintBtn = document.getElementById('hint-btn');
+        const hintBox = document.getElementById('hint-box');
+        const resetGameBtn = document.getElementById('reset-game-btn');
+        const lastResultIconEl = document.getElementById('last-result-icon');
+        const lastResultTextEl = document.getElementById('last-result-text');
+        const lastResultBadgeEl = document.getElementById('last-result-badge');
+        const discoveryLogEl = document.getElementById('discovery-log');
+
+        // モーダル要素
+        const quizModal = document.getElementById('quiz-modal');
+        const quizCard = document.getElementById('quiz-card');
+        const quizIconEl = document.getElementById('quiz-icon');
+        const quizTypeBadgeEl = document.getElementById('quiz-type-badge');
+        const quizTitleEl = document.getElementById('quiz-title');
+        const quizQuestionEl = document.getElementById('quiz-question');
+        const quizOptionsEl = document.getElementById('quiz-options');
+        const quizFeedbackEl = document.getElementById('quiz-feedback');
+        const quizCloseBtn = document.getElementById('quiz-close-btn');
+
+        const clearModal = document.getElementById('clear-modal');
+        const clearIconEl = document.getElementById('clear-icon');
+        const clearDescEl = document.getElementById('clear-desc');
+        const clearStageClicksEl = document.getElementById('clear-stage-clicks');
+        const nextStageBtn = document.getElementById('next-stage-btn');
+
+        const resultModal = document.getElementById('result-modal');
+        const resultTotalClicksEl = document.getElementById('result-total-clicks');
+        const resultTitleEl = document.getElementById('result-title');
+        const resultCommentEl = document.getElementById('result-comment');
+        const retryBtn = document.getElementById('retry-btn');
+
+        // ===== 配列シャッフル =====
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // ===== ゲーム開始・ステージ初期化 =====
+        function startGame() {
+            currentStage = 1;
+            totalClicks = 0;
+            updateHeader();
+            setupStage(currentStage);
+        }
+
+        function setupStage(stage) {
+            stageClicks = 0;
+            stageCleared = false;
+            hintBox.classList.add('hidden');
+            lastResultIconEl.classList.add('hidden');
+            lastResultTextEl.textContent = 'マスをタップして発掘を開始しよう！';
+            lastResultBadgeEl.classList.add('hidden');
+            discoveryLogEl.innerHTML = '<span class="text-[11px] text-[#9c8e7e] font-bold">まだ時代が判明した地層はありません。</span>';
+
+            // ステージ5では「断層」または「しゅう曲」をランダム発生
+            if (stage === 5) {
+                stageGimmick = Math.random() < 0.5 ? 'fault' : 'fold';
+                faultCol = 3 + Math.floor(Math.random() * 2); // 3 or 4
+                gimmickBadgeEl.textContent = stageGimmick === 'fault' ? '断層あり！' : 'しゅう曲あり！';
+                gimmickBadgeEl.classList.remove('hidden');
+            } else {
+                stageGimmick = 'none';
+                gimmickBadgeEl.classList.add('hidden');
+            }
+
+            // お題の示準化石をランダム選出
+            targetFossil = INDEX_FOSSILS[Math.floor(Math.random() * INDEX_FOSSILS.length)];
+
+            // 地層の数（逆転なし・最低3層）
+            const numLayers = stage <= 2 ? 4 : (stage <= 4 ? 5 : 6);
+            const eraSequence = generateEraSequence(numLayers);
+
+            // 色パレットからランダム割り当て
+            const shuffledPalette = shuffle(LAYER_PALETTE);
+            layerInfoList = eraSequence.map((era, idx) => ({
+                layerId: idx,
+                colorObj: shuffledPalette[idx % shuffledPalette.length],
+                era: era,
+                eraRevealed: false
+            }));
+
+            // 行数を各層にランダム配分
+            const rowToLayer = distributeRowsToLayers(GRID_SIZE, numLayers);
+
+            // まず全64マスを「empty（外れ枠：岩のみ）」として生成
+            grid = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                const row = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    let effectiveRow = r;
+                    if (stageGimmick === 'fault') {
+                        // 右側ブロックが上下に2マスずれる
+                        if (c > faultCol) {
+                            effectiveRow = Math.max(0, Math.min(GRID_SIZE - 1, r - 2));
+                        }
+                    } else if (stageGimmick === 'fold') {
+                        // しゅう曲（波打ち）
+                        const wave = Math.round(Math.sin((c / (GRID_SIZE - 1)) * Math.PI * 1.8) * 1.3);
+                        effectiveRow = Math.max(0, Math.min(GRID_SIZE - 1, r + wave));
+                    }
+
+                    const layerId = rowToLayer[effectiveRow];
+                    const info = layerInfoList[layerId];
+
+                    row.push({
+                        r, c,
+                        layerId: info.layerId,
+                        era: info.era,
+                        colorHex: info.colorObj.hex,
+                        colorName: info.colorObj.name,
+                        type: 'empty', // 'empty' | 'target' | 'index' | 'facies'
+                        fossil: null,
+                        revealed: false,
+                        autoOpened: false
+                    });
+                }
+                grid.push(row);
+            }
+
+            // 1. 目的の化石（1マス）を targetFossil.era の層から配置
+            const targetCandidates = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c].era === targetFossil.era) {
+                        targetCandidates.push(grid[r][c]);
+                    }
+                }
+            }
+            const targetCell = targetCandidates[Math.floor(Math.random() * targetCandidates.length)];
+            targetCell.type = 'target';
+            targetCell.fossil = targetFossil;
+
+            // 2. 示準化石（お題と合わせて合計12マス＝その他11マス）＆示相化石（8マス）を配置し、外れ枠を44マスにする
+            const TOTAL_INDEX_EXTRA = 11; // お題以外の示準化石（お題1＋その他11＝計12マス）
+            const TOTAL_FACIES = 8;       // 示相化石（環境クイズ）
+
+            // 示準化石を各層の時代に合わせて配置（各層に最低1つは出やすいようシャッフルして配置）
+            let emptyCells = getEmptyCells();
+            const shuffledLayers = shuffle(layerInfoList);
+            let placedIndex = 0;
+
+            for (let i = 0; i < shuffledLayers.length && placedIndex < TOTAL_INDEX_EXTRA; i++) {
+                const layer = shuffledLayers[i];
+                const layerEmpties = emptyCells.filter(cell => cell.layerId === layer.layerId);
+                if (layerEmpties.length > 0) {
+                    const pick = layerEmpties[Math.floor(Math.random() * layerEmpties.length)];
+                    const candidates = INDEX_FOSSILS.filter(f => f.era === layer.era && f.name !== targetFossil.name);
+                    pick.type = 'index';
+                    pick.fossil = candidates[Math.floor(Math.random() * candidates.length)];
+                    placedIndex++;
+                }
+            }
+
+            // 残りの示準化石をランダム配置
+            emptyCells = shuffle(getEmptyCells());
+            while (placedIndex < TOTAL_INDEX_EXTRA && emptyCells.length > 0) {
+                const pick = emptyCells.pop();
+                const candidates = INDEX_FOSSILS.filter(f => f.era === pick.era && f.name !== targetFossil.name);
+                pick.type = 'index';
+                pick.fossil = candidates[Math.floor(Math.random() * candidates.length)];
+                placedIndex++;
+            }
+
+            // 示相化石をランダム配置
+            emptyCells = shuffle(getEmptyCells());
+            const faciesPool = shuffle(FACIES_FOSSILS);
+            for (let i = 0; i < TOTAL_FACIES && emptyCells.length > 0; i++) {
+                const pick = emptyCells.pop();
+                pick.type = 'facies';
+                pick.fossil = faciesPool[i % faciesPool.length];
+            }
+
+            // 3. すべてのマスの隣接8マスにある化石（target / index / facies）の合計個数を計算
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    grid[r][c].adjacentCount = countAdjacentFossils(r, c);
+                }
+            }
+
+            // UI更新と描画
+            targetIconEl.textContent = targetFossil.icon;
+            targetNameEl.textContent = targetFossil.name;
+            hintBox.textContent = `ヒント：「${targetFossil.name}」は ${ERAS[targetFossil.era].name} の示準化石！ ${ERAS[targetFossil.era].hint}`;
+            updateHeader();
+            renderGrid();
+        }
+
+        // 隣接する8マス（上下左右＋斜め）にある化石の合計個数を数える関数
+        function countAdjacentFossils(r, c) {
+            let count = 0;
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                        if (grid[nr][nc].type !== 'empty') {
+                            count++;
+                        }
+                    }
+                }
+            }
+            return count;
+        }
+
+        // マインスイーパー風の数字の色クラスを返す関数
+        function getCountColorClass(count) {
+            if (count === 0) return 'text-gray-300/70';
+            if (count === 1) return 'text-sky-200';
+            if (count === 2) return 'text-emerald-200';
+            if (count === 3) return 'text-rose-200';
+            if (count === 4) return 'text-indigo-200';
+            return 'text-amber-200';
+        }
+
+        function getEmptyCells() {
+            const list = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (grid[r][c].type === 'empty') list.push(grid[r][c]);
+                }
+            }
+            return list;
+        }
+
+        function generateEraSequence(numLayers) {
+            const c1 = 1 + Math.floor(Math.random() * (numLayers - 2)); // 新生代
+            const c2 = 1 + Math.floor(Math.random() * (numLayers - 1 - c1)); // 中生代
+            const c3 = numLayers - c1 - c2; // 古生代
+
+            const seq = [];
+            for (let i = 0; i < c1; i++) seq.push('cenozoic');
+            for (let i = 0; i < c2; i++) seq.push('mesozoic');
+            for (let i = 0; i < c3; i++) seq.push('paleozoic');
+            return seq;
+        }
+
+        function distributeRowsToLayers(totalRows, numLayers) {
+            const counts = new Array(numLayers).fill(1);
+            let remaining = totalRows - numLayers;
+            while (remaining > 0) {
+                const idx = Math.floor(Math.random() * numLayers);
+                counts[idx]++;
+                remaining--;
+            }
+            const mapping = [];
+            for (let i = 0; i < numLayers; i++) {
+                for (let k = 0; k < counts[i]; k++) {
+                    mapping.push(i);
+                }
+            }
+            return mapping;
+        }
+
+        function updateHeader() {
+            stageNumEl.textContent = currentStage;
+            stageClicksEl.textContent = stageClicks;
+            totalClicksEl.textContent = totalClicks;
+        }
+
+        // ===== グリッド描画（セル内は文字を残さずイラストのみ！） =====
+        function renderGrid() {
+            gridEl.innerHTML = '';
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = grid[r][c];
+                    const layerInfo = layerInfoList[cell.layerId];
+                    const btn = document.createElement('button');
+                    btn.className = 'grid-cell w-full h-full flex items-center justify-center focus:outline-none';
+                    btn.style.backgroundColor = cell.colorHex;
+
+                    if (stageGimmick === 'fault' && c === faultCol) {
+                        btn.classList.add('fault-border-right');
+                    }
+
+                    // 時代クイズ正解済みの地層につける小さな「新/中/古」バッジ
+                    const eraObj = ERAS[cell.era];
+                    const eraBadgeHtml = layerInfo.eraRevealed
+                        ? `<span class="absolute top-0.5 right-0.5 px-1 py-[1px] rounded text-[9px] sm:text-[10px] font-extrabold leading-none shadow ${eraObj.cellBadge}">${eraObj.short}</span>`
+                        : '';
+
+                    if (!cell.revealed) {
+                        // 未発掘（時代が判明していれば小さく新/中/古だけ表示）
+                        btn.innerHTML = eraBadgeHtml;
+                    } else {
+                        btn.classList.add('revealed');
+                        if (cell.type === 'empty') {
+                            // 外れ枠（岩のみ）：隣接する8マスの化石の合計個数を表示
+                            btn.style.filter = 'brightness(0.72)';
+                            const count = cell.adjacentCount;
+                            const colorClass = cell.autoOpened
+                                ? 'animate-pop text-amber-200'
+                                : getCountColorClass(count);
+                            const sizeClass = count === 0 ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl';
+                            btn.innerHTML = `
+                                ${eraBadgeHtml}
+                                <span class="${sizeClass} font-extrabold leading-none drop-shadow ${colorClass}">${count}</span>
+                            `;
+                        } else if (cell.type === 'target') {
+                            // 目的の化石（発見成功！）
+                            btn.style.backgroundColor = '#fef08a';
+                            btn.innerHTML = `
+                                ${eraBadgeHtml}
+                                <span class="text-2xl sm:text-3xl leading-none animate-pop drop-shadow">${cell.fossil.icon}</span>
+                            `;
+                        } else {
+                            // 示準化石（外れ）または示相化石：大きな絵文字のみ
+                            btn.style.filter = cell.type === 'facies' ? 'brightness(1.05)' : 'brightness(0.85)';
+                            btn.innerHTML = `
+                                ${eraBadgeHtml}
+                                <span class="text-2xl sm:text-3xl leading-none drop-shadow">${cell.fossil.icon}</span>
+                            `;
+                        }
+                    }
+
+                    btn.addEventListener('click', () => handleCellClick(r, c));
+                    gridEl.appendChild(btn);
+                }
+            }
+        }
+
+        // ===== セルクリック処理 =====
+        function handleCellClick(r, c) {
+            if (stageCleared) return;
+            const cell = grid[r][c];
+            if (cell.revealed) return;
+
+            stageClicks++;
+            totalClicks++;
+            cell.revealed = true;
+            updateHeader();
+
+            lastResultBadgeEl.classList.remove('hidden');
+
+            if (cell.type === 'empty') {
+                // 外れ枠（岩だけ）：周囲8マスの化石数を案内
+                lastResultIconEl.classList.add('hidden');
+                lastResultTextEl.textContent = `岩だけだった… 周囲8マスに化石が ${cell.adjacentCount} 個あります！`;
+                lastResultBadgeEl.className = 'shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-[#e5e7eb] text-[#4b5563] border border-[#cbd5e1]';
+                lastResultBadgeEl.textContent = `周囲 ${cell.adjacentCount} 個`;
+                renderGrid();
+            } else if (cell.type === 'target') {
+                // 目的の化石を発見！
+                lastResultIconEl.textContent = cell.fossil.icon;
+                lastResultIconEl.classList.remove('hidden');
+                lastResultTextEl.textContent = `${cell.fossil.name}（お題の化石）を発見！`;
+                lastResultBadgeEl.className = 'shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-[#fef08a] text-[#b91c1c] border border-[#f59e0b]';
+                lastResultBadgeEl.textContent = '当たり！';
+                stageCleared = true;
+                renderGrid();
+                setTimeout(() => showStageClear(), 450);
+            } else if (cell.type === 'facies') {
+                // 示相化石：環境クイズ発生！
+                lastResultIconEl.textContent = cell.fossil.icon;
+                lastResultIconEl.classList.remove('hidden');
+                lastResultTextEl.textContent = `示相化石「${cell.fossil.name}」を発見！`;
+                lastResultBadgeEl.className = 'shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-[#dbeafe] text-[#1d4ed8] border border-[#93c5fd]';
+                lastResultBadgeEl.textContent = '環境クイズ';
+                renderGrid();
+                setTimeout(() => openFaciesQuiz(cell), 200);
+            } else if (cell.type === 'index') {
+                // 外れの示準化石
+                lastResultIconEl.textContent = cell.fossil.icon;
+                lastResultIconEl.classList.remove('hidden');
+                lastResultTextEl.textContent = `示準化石「${cell.fossil.name}」を発見`;
+                lastResultBadgeEl.className = 'shrink-0 text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-[#fee2e2] text-[#991b1b] border border-[#fca5a5]';
+                lastResultBadgeEl.textContent = '× 違う化石';
+                renderGrid();
+
+                // まだこの地層の時代が判明していなければ「時代当てクイズ」発生！
+                const layerInfo = layerInfoList[cell.layerId];
+                if (!layerInfo.eraRevealed) {
+                    setTimeout(() => openEraQuiz(cell), 200);
+                }
+            }
+        }
+
+        // ===== 示相化石の環境クイズ（正解で最大10マス自動オープン） =====
+        function openFaciesQuiz(cell) {
+            const f = cell.fossil;
+            quizCard.className = 'bg-[#fffdf9] border-4 border-[#0d9488] rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop';
+            quizIconEl.textContent = f.icon;
+            quizTypeBadgeEl.className = 'text-[10px] font-extrabold text-white bg-[#0d9488] px-2.5 py-0.5 rounded-full';
+            quizTypeBadgeEl.textContent = '示相化石・環境クイズ';
+            quizTitleEl.className = 'text-lg sm:text-xl font-extrabold text-[#115e59] mt-1';
+            quizTitleEl.textContent = `「${f.name}」が見つかった！`;
+            quizQuestionEl.innerHTML = `${f.question}<br><span class="text-[11px] text-[#0f766e]">正解すると、未発掘の外れ枠（周囲の化石数が表示されるマス）がランダムで最大10マス開きます！</span>`;
+            quizOptionsEl.innerHTML = '';
+            quizFeedbackEl.classList.add('hidden');
+            quizCloseBtn.classList.add('hidden');
+
+            f.options.forEach((optText, idx) => {
+                const b = document.createElement('button');
+                b.className = 'w-full text-left px-4 py-2.5 rounded-xl border-2 border-[#cbd5e1] bg-white hover:bg-[#f0fdfa] hover:border-[#2dd4bf] font-bold text-xs sm:text-sm text-[#1e293b] transition active:scale-95';
+                b.textContent = optText;
+                b.addEventListener('click', () => handleFaciesAnswer(idx === f.answerIdx, f));
+                quizOptionsEl.appendChild(b);
+            });
+
+            quizModal.classList.remove('hidden');
+            quizModal.classList.add('flex');
+        }
+
+        function handleFaciesAnswer(isCorrect, f) {
+            disableQuizButtons();
+            quizFeedbackEl.classList.remove('hidden');
+
+            if (isCorrect) {
+                const openedCount = revealRandomEmptyCells(10);
+                quizFeedbackEl.className = 'p-3 rounded-xl text-xs sm:text-sm font-bold mb-3 bg-[#dcfce7] text-[#166534] border border-[#86efac]';
+                quizFeedbackEl.innerHTML = `大正解！<br><span class="font-normal text-[11px] sm:text-xs">${f.desc}</span><br><span class="text-[#0f766e] font-extrabold mt-1 block">ボーナス：外れ枠を ${openedCount} マス自動で開きました！</span>`;
+            } else {
+                quizFeedbackEl.className = 'p-3 rounded-xl text-xs sm:text-sm font-bold mb-3 bg-[#fee2e2] text-[#991b1b] border border-[#fca5a5]';
+                quizFeedbackEl.innerHTML = `残念、不正解…<br><span class="font-normal text-[11px] sm:text-xs">正解：${f.options[f.answerIdx]}（${f.desc}）</span>`;
+            }
+            quizCloseBtn.className = 'w-full py-2.5 rounded-xl bg-[#0d9488] hover:bg-[#0f766e] text-white font-extrabold shadow-md transition active:scale-95';
+            quizCloseBtn.classList.remove('hidden');
+        }
+
+        function revealRandomEmptyCells(maxCount) {
+            const unrevealedEmpties = [];
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const cell = grid[r][c];
+                    if (cell.type === 'empty' && !cell.revealed) {
+                        unrevealedEmpties.push(cell);
+                    }
+                }
+            }
+            const targets = shuffle(unrevealedEmpties).slice(0, maxCount);
+            targets.forEach(cell => {
+                cell.revealed = true;
+                cell.autoOpened = true;
+            });
+            renderGrid();
+            return targets.length;
+        }
+
+        // ===== 示準化石の時代当てクイズ（正解で同色の地層全体に「新/中/古」表示） =====
+        function openEraQuiz(cell) {
+            const f = cell.fossil;
+            quizCard.className = 'bg-[#fffdf9] border-4 border-[#0284c7] rounded-3xl max-w-md w-full p-5 shadow-2xl animate-pop';
+            quizIconEl.textContent = f.icon;
+            quizTypeBadgeEl.className = 'text-[10px] font-extrabold text-white bg-[#0284c7] px-2.5 py-0.5 rounded-full';
+            quizTypeBadgeEl.textContent = '示準化石・地質時代クイズ';
+            quizTitleEl.className = 'text-lg sm:text-xl font-extrabold text-[#0c4a6e] mt-1';
+            quizTitleEl.textContent = `「${f.name}」が見つかった！`;
+            quizQuestionEl.innerHTML = `この生物はどの地質時代の示準化石でしょう？<br><span class="text-[11px] text-[#0284c7]">正解すると、同じ色の地層（${cell.colorName}）すべてに「新・中・古」が表示されます！</span>`;
+            quizOptionsEl.innerHTML = '';
+            quizFeedbackEl.classList.add('hidden');
+            quizCloseBtn.classList.add('hidden');
+
+            const choices = [
+                { id: 'cenozoic', label: '新生代（新しい時代）' },
+                { id: 'mesozoic', label: '中生代（中間の時代）' },
+                { id: 'paleozoic', label: '古生代（古い時代）' }
+            ];
+
+            choices.forEach(choice => {
+                const b = document.createElement('button');
+                b.className = 'w-full text-left px-4 py-2.5 rounded-xl border-2 border-[#cbd5e1] bg-white hover:bg-[#f0f9ff] hover:border-[#38bdf8] font-bold text-xs sm:text-sm text-[#1e293b] transition active:scale-95';
+                b.textContent = choice.label;
+                b.addEventListener('click', () => handleEraAnswer(choice.id === cell.era, cell));
+                quizOptionsEl.appendChild(b);
+            });
+
+            quizModal.classList.remove('hidden');
+            quizModal.classList.add('flex');
+        }
+
+        function handleEraAnswer(isCorrect, cell) {
+            disableQuizButtons();
+            const eraInfo = ERAS[cell.era];
+            quizFeedbackEl.classList.remove('hidden');
+
+            if (isCorrect) {
+                const layerInfo = layerInfoList[cell.layerId];
+                layerInfo.eraRevealed = true;
+                addDiscoveryNote(layerInfo);
+                renderGrid();
+
+                quizFeedbackEl.className = 'p-3 rounded-xl text-xs sm:text-sm font-bold mb-3 bg-[#dcfce7] text-[#166534] border border-[#86efac]';
+                quizFeedbackEl.innerHTML = `大正解！「${cell.fossil.name}」は <strong>${eraInfo.name}</strong> の化石です。<br><span class="text-[#b45309] font-extrabold mt-1 block">ボーナス：${cell.colorName}の地層すべてに「${eraInfo.short}」を表示しました！</span>`;
+            } else {
+                quizFeedbackEl.className = 'p-3 rounded-xl text-xs sm:text-sm font-bold mb-3 bg-[#fee2e2] text-[#991b1b] border border-[#fca5a5]';
+                quizFeedbackEl.innerHTML = `不正解… この地層の時代は明かされませんでした。<br><span class="font-normal text-[11px] mt-1 block">別のマスを掘って推理してみよう！</span>`;
+            }
+            quizCloseBtn.className = 'w-full py-2.5 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-extrabold shadow-md transition active:scale-95';
+            quizCloseBtn.classList.remove('hidden');
+        }
+
+        function disableQuizButtons() {
+            Array.from(quizOptionsEl.children).forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-60', 'cursor-not-allowed');
+            });
+        }
+
+        function addDiscoveryNote(layerInfo) {
+            const revealedCount = layerInfoList.filter(l => l.eraRevealed).length;
+            if (revealedCount === 1) {
+                discoveryLogEl.innerHTML = '';
+            }
+            const eraInfo = ERAS[layerInfo.era];
+            const tag = document.createElement('div');
+            tag.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-extrabold shadow-sm animate-pop ${eraInfo.badgeColor}`;
+            tag.innerHTML = `
+                <span class="inline-block w-3 h-3 rounded-sm border border-black/30" style="background:${layerInfo.colorObj.hex}"></span>
+                <span>${layerInfo.colorObj.name} ＝ ${eraInfo.name}（${eraInfo.short}）</span>
+            `;
+            discoveryLogEl.appendChild(tag);
+        }
+
+        quizCloseBtn.addEventListener('click', () => {
+            quizModal.classList.add('hidden');
+            quizModal.classList.remove('flex');
+        });
+
+        // ===== ヒントボタン =====
+        hintBtn.addEventListener('click', () => {
+            hintBox.classList.toggle('hidden');
+        });
+
+        // ===== リセットボタン =====
+        resetGameBtn.addEventListener('click', () => {
+            startGame();
+        });
+
+        // ===== ステージクリア＆リザルト =====
+        function showStageClear() {
+            clearIconEl.textContent = targetFossil.icon;
+            clearDescEl.textContent = `「${targetFossil.name}」（${ERAS[targetFossil.era].name}）を掘り当てた！`;
+            clearStageClicksEl.textContent = stageClicks;
+            nextStageBtn.textContent = currentStage < TOTAL_STAGES ? '次のステージへ ▶' : '結果発表を見る';
+            clearModal.classList.remove('hidden');
+            clearModal.classList.add('flex');
+        }
+
+        nextStageBtn.addEventListener('click', () => {
+            clearModal.classList.add('hidden');
+            clearModal.classList.remove('flex');
+
+            if (currentStage < TOTAL_STAGES) {
+                currentStage++;
+                setupStage(currentStage);
+            } else {
+                showFinalResult();
+            }
+        });
+
+        function showFinalResult() {
+            resultTotalClicksEl.textContent = totalClicks;
+            let title = '';
+            let comment = '';
+
+            if (totalClicks <= 20) {
+                title = '伝説の古生物学者';
+                comment = '驚異的な推理力！地層累重の法則と化石の知識を完璧に使いこなしています。';
+            } else if (totalClicks <= 35) {
+                title = '天才地質学者';
+                comment = '素晴らしい手数です！示相化石と時代当てクイズをうまく活かしましたね。';
+            } else if (totalClicks <= 50) {
+                title = 'ベテラン調査員';
+                comment = '安定した発掘スキルです！理科のテストでも高得点が期待できます。';
+            } else if (totalClicks <= 70) {
+                title = '一人前の発掘家';
+                comment = 'いい調子！上の新生代から下の古生代の順番を意識して再挑戦してみよう。';
+            } else {
+                title = '見習い発掘員';
+                comment = 'まずは時代ヒントを活用しながら、化石と時代の対応を覚えていこう！';
+            }
+
+            resultTitleEl.textContent = title;
+            resultCommentEl.textContent = comment;
+            resultModal.classList.remove('hidden');
+            resultModal.classList.add('flex');
+        }
+
+        retryBtn.addEventListener('click', () => {
+            resultModal.classList.add('hidden');
+            resultModal.classList.remove('flex');
+            startGame();
+        });
+
+        // 起動
+        window.onload = startGame;
+    </script>
+</body>
+</html>

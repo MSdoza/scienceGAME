@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BEAM OPTICS｜光の反射と屈折ミッション</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=M+PLUS+Rounded+1c:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00e5ff;
+    --cyan-dark: #0097a7;
+    --pink: #ff2e88;
+    --yellow: #ffe600;
+    --ink: #111827;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    background-color: #0ea5e9;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.22) 2px, transparent 2px),
+      radial-gradient(rgba(255,46,136,0.12) 2px, transparent 2px);
+    background-size: 18px 18px;
+    background-position: 0 0, 9px 9px;
+    color: var(--ink);
+    overflow: hidden;
+    height: 100dvh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .font-comic {
+    font-family: 'Bangers', 'M PLUS Rounded 1c', sans-serif;
+    letter-spacing: 0.04em;
+  }
+
+  .comic-border {
+    border: 3px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .comic-border-sm {
+    border: 2.5px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .comic-btn {
+    border: 3px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+    cursor: pointer;
+  }
+  .comic-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .comic-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  .comic-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .bonus-stripe {
+    background: repeating-linear-gradient(
+      -45deg,
+      #ffe600,
+      #ffe600 12px,
+      #ff2e88 12px,
+      #ff2e88 24px
+    );
+  }
+
+  .halftone-panel {
+    background-color: #ffffff;
+    background-image: radial-gradient(rgba(14,165,233,0.12) 1.5px, transparent 1.5px);
+    background-size: 10px 10px;
+  }
+
+  /* Range Slider Comic Style */
+  input[type=range].comic-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 16px;
+    background: #e2e8f0;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    outline: none;
+  }
+  input[type=range].comic-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--cyan);
+    border: 3px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+  }
+  input[type=range].comic-slider::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--cyan);
+    border: 3px solid var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+  }
+
+  /* 進行インジケーター */
+  .step-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 2.5px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    background: #e2e8f0;
+    color: #475569;
+    transition: all 0.2s ease;
+  }
+  .step-dot.done {
+    background: #4ade80;
+    color: #111827;
+  }
+  .step-dot.active {
+    background: #ffe600;
+    color: #111827;
+    transform: scale(1.18);
+    box-shadow: 0 0 0 2px #ff2e88;
+  }
+  .step-dot.bonus {
+    background: #fce7f3;
+    color: #be185d;
+  }
+  .step-dot.bonus.active {
+    background: #ff2e88;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px #ffe600;
+  }
+
+  /* Animations */
+  @keyframes popIn {
+    0% { transform: scale(0.75); opacity: 0; }
+    70% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .animate-pop {
+    animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes floatSlow {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+  .animate-float {
+    animation: floatSlow 2.6s ease-in-out infinite;
+  }
+
+  .speed-lines-bg {
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(255,255,255,0.45) 0deg 6deg,
+      transparent 6deg 18deg
+    );
+  }
+</style>
+</head>
+<body class="p-2 gap-2">
+
+  <!-- ==================== タイトル画面 ==================== -->
+  <div id="titleScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-sky-400 via-cyan-300 to-pink-300">
+    <div class="absolute inset-0 speed-lines-bg opacity-50 pointer-events-none"></div>
+    <div class="relative max-w-3xl w-full halftone-panel comic-border rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center gap-6">
+      <!-- 左：ロボ＆タイトル -->
+      <div class="flex-1 text-center flex flex-col items-center gap-2">
+        <div class="inline-block bg-yellow-300 comic-border-sm rounded-full px-4 py-0.5 text-xs font-black tracking-wider -rotate-2">
+          ⚡ 理科「光の世界」アクションパズル ⚡
+        </div>
+        <h1 class="font-comic text-6xl leading-none text-cyan-400 drop-shadow-[4px_4px_0_#111827] -rotate-1" style="-webkit-text-stroke: 2.5px #111827;">
+          BEAM OPTICS
+        </h1>
+        <p class="text-lg font-black text-slate-800 -mt-1">光の反射と屈折ミッション</p>
+        <div class="animate-float my-2">
+          <svg width="170" height="115" viewBox="0 0 180 120" class="drop-shadow-[3px_3px_0_rgba(17,24,39,0.25)]">
+            <polygon points="90,55 155,25 140,65" fill="#00e5ff" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="90,62 150,70 132,92" fill="#e0f2fe" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="64" y="54" width="44" height="38" rx="10" fill="#e0f7fa" stroke="#111827" stroke-width="3.5"/>
+            <rect x="74" y="62" width="24" height="18" rx="5" fill="#0097a7" stroke="#111827" stroke-width="3"/>
+            <circle cx="86" cy="71" r="6" fill="#ff2e88" stroke="#111827" stroke-width="2.5"/>
+            <path d="M70,92 L62,110 L78,110 L82,92 Z" fill="#f8fafc" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M92,92 L96,110 L112,110 L102,92 Z" fill="#f8fafc" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="68" y="22" width="38" height="34" rx="12" fill="#f8fafc" stroke="#111827" stroke-width="3.5"/>
+            <polygon points="87,26 58,10 66,24 87,32" fill="#ff2e88" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+            <polygon points="87,26 118,8 108,24 87,32" fill="#ff2e88" stroke="#111827" stroke-width="3" stroke-linejoin="round"/>
+            <rect x="82" y="14" width="10" height="12" rx="2" fill="#00e5ff" stroke="#111827" stroke-width="2.5"/>
+            <rect x="72" y="34" width="28" height="10" rx="4" fill="#111827"/>
+            <ellipse cx="79" cy="39" rx="4.5" ry="3" fill="#00ff88"/>
+            <ellipse cx="93" cy="39" rx="4.5" ry="3" fill="#00ff88"/>
+            <rect x="18" y="48" width="66" height="16" rx="4" fill="#334155" stroke="#111827" stroke-width="3.5"/>
+            <rect x="10" y="43" width="16" height="26" rx="4" fill="#0097a7" stroke="#111827" stroke-width="3.5"/>
+            <circle cx="14" cy="56" r="9" fill="#00e5ff" stroke="#111827" stroke-width="2.5"/>
+            <circle cx="14" cy="56" r="4" fill="#ffffff"/>
+            <line x1="2" y1="56" x2="10" y2="56" stroke="#00e5ff" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 右：ルール説明＆スタート -->
+      <div class="flex-1 w-full flex flex-col gap-3">
+        <div class="flex flex-col gap-2 text-xs sm:text-sm font-bold">
+          <div class="bg-cyan-100 comic-border-sm rounded-2xl px-3 py-2 flex items-center gap-3">
+            <span class="text-2xl">🪞</span>
+            <div><div class="font-black">鏡の反射</div><div class="text-xs text-slate-600">入射角 ＝ 反射角</div></div>
+          </div>
+          <div class="bg-blue-100 comic-border-sm rounded-2xl px-3 py-2 flex items-center gap-3">
+            <span class="text-2xl">🌊</span>
+            <div><div class="font-black">水の屈折（空気⇄水）</div><div class="text-xs text-slate-600">法線に近づく / 離れる・全反射に注意</div></div>
+          </div>
+          <div class="bg-yellow-100 comic-border-sm rounded-2xl px-3 py-2 flex items-center gap-3">
+            <span class="text-2xl">🌟</span>
+            <div><div class="font-black">ボーナス問（全反射・2回反射・屈折）</div><div class="text-xs text-slate-600">通常5問 ＋ ボーナス1問！</div></div>
+          </div>
+        </div>
+
+        <button id="startGameBtn" class="comic-btn bg-pink-500 hover:bg-pink-400 text-white font-black text-2xl px-8 py-3.5 rounded-2xl tracking-wider w-full mt-1">
+          🚀 ミッション開始！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== スリム上部ヘッダー ==================== -->
+  <header class="w-full h-11 bg-white comic-border rounded-xl px-3 flex items-center justify-between gap-3 shrink-0">
+    <div class="flex items-center gap-2 shrink-0">
+      <span class="font-comic text-2xl text-cyan-500 leading-none drop-shadow-[2px_2px_0_#111827]" style="-webkit-text-stroke: 1.5px #111827;">
+        BEAM OPTICS
+      </span>
+      <span class="hidden sm:inline text-xs font-black text-slate-500">光の反射と屈折ミッション</span>
+    </div>
+
+    <!-- 全6ステージ進行インジケーター -->
+    <div class="flex items-center gap-1.5" id="progressBar">
+      <div class="step-dot" data-step="0">1</div>
+      <div class="w-2 h-[3px] bg-slate-900 rounded-full"></div>
+      <div class="step-dot" data-step="1">2</div>
+      <div class="w-2 h-[3px] bg-slate-900 rounded-full"></div>
+      <div class="step-dot" data-step="2">3</div>
+      <div class="w-2 h-[3px] bg-slate-900 rounded-full"></div>
+      <div class="step-dot" data-step="3">4</div>
+      <div class="w-2 h-[3px] bg-slate-900 rounded-full"></div>
+      <div class="step-dot" data-step="4">5</div>
+      <div class="w-2 h-[3px] bg-slate-900 rounded-full"></div>
+      <div class="step-dot bonus" data-step="5">B</div>
+    </div>
+  </header>
+
+  <!-- ==================== メイン2カラム領域 (100vhに収まるワイド構成) ==================== -->
+  <div class="flex-1 min-h-0 w-full flex flex-row gap-2">
+
+    <!-- ===== 左カラム：メインゲームキャンバス（約73%） ===== -->
+    <main class="flex-1 min-w-0 h-full relative bg-white comic-border rounded-2xl overflow-hidden flex flex-col">
+      <canvas id="gameCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+      <!-- キャンバス左上：ドラッグ操作ヒント -->
+      <div class="absolute top-2.5 left-2.5 pointer-events-none bg-white/85 comic-border-sm rounded-lg px-2.5 py-0.5 text-[11px] font-black text-slate-700">
+        🖱️ 画面をドラッグ / タッチしても角度調整OK
+      </div>
+
+      <!-- キャンバス右上：現在の角度HUD -->
+      <div class="absolute top-2.5 right-2.5 pointer-events-none bg-cyan-300/95 comic-border-sm rounded-lg px-3 py-0.5 font-comic text-xl leading-tight text-slate-900">
+        <span id="angleHud">0°</span>
+      </div>
+
+      <!-- ボーナス帯（ボーナス時のみキャンバス上端に表示） -->
+      <div id="bonusBanner" class="hidden absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none bonus-stripe comic-border-sm rounded-lg py-0.5 text-center">
+        <span class="bg-white/95 comic-border-sm rounded px-3 py-0 font-comic text-sm text-pink-600 tracking-wider">
+          ★ BONUS STAGE!! SCORE x2 ★
+        </span>
+      </div>
+    </main>
+
+    <!-- ===== 右カラム：サイド操作パネル（約27%, min 270px / max 340px） ===== -->
+    <aside class="w-[27%] min-w-[265px] max-w-[340px] h-full bg-white comic-border rounded-2xl p-3 flex flex-col justify-between gap-2 overflow-y-auto shrink-0">
+
+      <!-- 1. ステージ情報 & スコア -->
+      <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <div id="stageBadge" class="bg-yellow-300 comic-border-sm rounded-xl px-2.5 py-0.5 text-xs font-black whitespace-nowrap">
+            STAGE 1/5
+          </div>
+          <div class="flex items-center gap-1.5 text-xs font-black">
+            <div class="bg-slate-100 comic-border-sm rounded-lg px-2 py-0.5">
+              <span class="text-slate-500">PTS </span><span id="scoreDisplay" class="text-pink-600">0</span>
+            </div>
+            <div class="bg-slate-100 comic-border-sm rounded-lg px-2 py-0.5">
+              <span class="text-slate-500">MISS </span><span id="missDisplay" class="text-sky-600">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ジャンル＆ミッション説明カード -->
+        <div class="bg-sky-50 comic-border-sm rounded-xl p-2.5 flex flex-col gap-1">
+          <div id="genreLabel" class="font-black text-sm text-slate-900 leading-tight">
+            鏡にビームを打つ
+          </div>
+          <p id="promptText" class="text-[11px] font-bold text-slate-600 leading-snug">
+            角度を合わせて的を撃ち抜け！
+          </p>
+        </div>
+
+        <!-- ガイド & サウンド切り替え -->
+        <div class="flex gap-1.5">
+          <button id="guideToggleBtn" class="comic-btn bg-yellow-200 rounded-xl px-2 py-1.5 text-[11px] font-black flex-1 whitespace-nowrap">
+            📐 法線ガイド: ON
+          </button>
+          <button id="soundToggleBtn" title="音ON/OFF" class="comic-btn bg-cyan-200 rounded-xl px-2.5 py-1.5 text-xs font-black whitespace-nowrap">
+            🔊 音ON
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 結果・解説・ヒントカード（発射後にここへ表示） -->
+      <div id="resultCard" class="hidden animate-pop bg-white comic-border-sm rounded-xl p-2.5 flex flex-col items-center text-center gap-1.5">
+        <div class="flex items-center justify-center gap-2 w-full">
+          <span id="resultTitle" class="font-comic text-3xl text-pink-500 leading-none drop-shadow-[2px_2px_0_#111827]" style="-webkit-text-stroke: 1.5px #111827;">
+            HIT!!
+          </span>
+          <span id="resultPoints" class="bg-yellow-300 comic-border-sm rounded-full px-2 py-0.5 text-[11px] font-black">
+            +1000 PTS
+          </span>
+        </div>
+        <p id="resultExplain" class="text-[11px] font-bold text-slate-700 bg-sky-50 border-2 border-slate-200 rounded-lg p-2 w-full leading-snug text-left">
+          入射角と反射角が等しい！
+        </p>
+        <button id="retryStageBtn" class="hidden comic-btn bg-cyan-300 text-slate-900 font-black text-xs px-4 py-1.5 rounded-xl w-full">
+          🔄 もう一度狙う
+        </button>
+        <button id="nextStageBtn" class="hidden comic-btn bg-pink-500 text-white font-black text-sm px-4 py-2 rounded-xl w-full">
+          次のステージへ ▶
+        </button>
+      </div>
+
+      <!-- 3. 角度コントロール＆発射ボタン -->
+      <div class="flex flex-col gap-2 bg-slate-50 comic-border-sm rounded-xl p-2.5">
+        <div class="flex items-center justify-between px-0.5">
+          <span class="text-xs font-black text-slate-600">発射角</span>
+          <span id="angleReadout" class="font-comic text-2xl text-cyan-700 leading-none">0°</span>
+        </div>
+
+        <input id="angleSlider" type="range" min="-80" max="80" step="1" value="0" class="comic-slider">
+
+        <div class="flex gap-2">
+          <button id="angleMinusBtn" class="comic-btn bg-white rounded-xl py-1.5 text-xs font-black flex-1">-1°</button>
+          <button id="anglePlusBtn" class="comic-btn bg-white rounded-xl py-1.5 text-xs font-black flex-1">+1°</button>
+        </div>
+
+        <button id="fireBtn" class="comic-btn bg-pink-500 hover:bg-pink-400 text-white font-comic text-3xl tracking-wider py-2.5 rounded-2xl w-full mt-0.5">
+          ⚡ FIRE!
+        </button>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- ==================== リザルト画面 ==================== -->
+  <div id="finalScreen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-yellow-300 via-pink-300 to-cyan-300">
+    <div class="absolute inset-0 speed-lines-bg opacity-40 pointer-events-none"></div>
+    <div class="relative max-w-xl w-full halftone-panel comic-border rounded-3xl p-6 text-center flex flex-col items-center gap-3 max-h-[92dvh] overflow-y-auto">
+      <div class="font-comic text-5xl text-cyan-400 drop-shadow-[3px_3px_0_#111827]" style="-webkit-text-stroke: 2px #111827;">
+        MISSION CLEAR!
+      </div>
+
+      <div class="flex items-center gap-5 bg-white comic-border-sm rounded-2xl px-7 py-2.5">
+        <div class="text-left">
+          <div class="text-[11px] font-black text-slate-500">TOTAL SCORE</div>
+          <div id="finalScore" class="font-comic text-4xl text-pink-500 leading-none">0</div>
+        </div>
+        <div class="h-10 w-[3px] bg-slate-900"></div>
+        <div>
+          <div class="text-[11px] font-black text-slate-500">RANK</div>
+          <div id="finalRank" class="font-comic text-5xl text-yellow-400 leading-none drop-shadow-[2px_2px_0_#111827]" style="-webkit-text-stroke: 2px #111827;">S</div>
+        </div>
+      </div>
+
+      <div id="stageHistoryList" class="w-full grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-left text-xs font-bold"></div>
+
+      <button id="playAgainBtn" class="comic-btn bg-pink-500 hover:bg-pink-400 text-white font-black text-lg px-8 py-3 rounded-2xl w-full mt-1">
+        🔄 もう1セット遊ぶ（新しいランダム問題）
+      </button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== サウンドエンジン (Web Audio API) ====================
+  class SoundFX {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+    ensure() {
+      if (this.muted) return false;
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return !!this.ctx;
+    }
+    playFire() {
+      if (!this.ensure()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.35);
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.38);
+    }
+    playBounce() {
+      if (!this.ensure()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(640, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.08);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    }
+    playHit() {
+      if (!this.ensure()) return;
+      const now = this.ctx.currentTime;
+      const freqs = [523.25, 659.25, 783.99, 1046.5];
+      freqs.forEach((f, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f, now + i * 0.06);
+        gain.gain.setValueAtTime(0.1, now + i * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.22);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.06);
+        osc.stop(now + i * 0.06 + 0.24);
+      });
+    }
+    playMiss() {
+      if (!this.ensure()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+    playClick() {
+      if (!this.ensure()) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    }
+  }
+  const sfx = new SoundFX();
+
+  // ==================== 物理・定数 ====================
+  // 仮想座標系 960 x 540（アスペクト比 16:9）
+  const VW = 960;
+  const VH = 540;
+  const N_AIR = 1.0;
+  const N_WATER = 1.33;
+  const N_GLASS = 1.5;
+
+  const deg2rad = d => d * Math.PI / 180;
+  const rad2deg = r => r * 180 / Math.PI;
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const randInt = (min, max) => Math.floor(rand(min, max + 1));
+
+  function vecNorm(x, y) {
+    const len = Math.hypot(x, y) || 1;
+    return { x: x / len, y: y / len };
+  }
+
+  function dot(ax, ay, bx, by) {
+    return ax * bx + ay * by;
+  }
+
+  function intersectRaySegment(ox, oy, dx, dy, x1, y1, x2, y2) {
+    const rx = dx, ry = dy;
+    const sx = x2 - x1, sy = y2 - y1;
+    const denom = rx * sy - ry * sx;
+    if (Math.abs(denom) < 1e-8) return null;
+    const qpx = x1 - ox, qpy = y1 - oy;
+    const t = (qpx * sy - qpy * sx) / denom;
+    const u = (qpx * ry - qpy * rx) / denom;
+    if (t > 1.5 && u >= 0 && u <= 1) {
+      return { t, u, x: ox + dx * t, y: oy + dy * t };
+    }
+    return null;
+  }
+
+  function intersectRayCircle(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx, fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    let disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    disc = Math.sqrt(disc);
+    const t1 = (-b - disc) / 2;
+    const t2 = (-b + disc) / 2;
+    if (t1 > 1.0) return t1;
+    if (t2 > 1.0) return t2;
+    return null;
+  }
+
+  // スネルの法則・反射の法則で光線追跡
+  function traceRay(stage, angleDeg) {
+    const rad = deg2rad(angleDeg);
+    let ox = stage.emitter.x;
+    let oy = stage.emitter.y;
+    let dx = Math.cos(rad);
+    let dy = Math.sin(rad);
+    let currentN = stage.startN;
+
+    const points = [{ x: ox, y: oy }];
+    const events = [];
+    let hitTarget = false;
+    let totalInternalReflection = false;
+    const maxBounces = 8;
+
+    for (let step = 0; step < maxBounces; step++) {
+      let best = null;
+      for (const s of stage.surfaces) {
+        const inter = intersectRaySegment(ox, oy, dx, dy, s.x1, s.y1, s.x2, s.y2);
+        if (inter && (!best || inter.t < best.t)) {
+          best = { ...inter, surface: s };
+        }
+      }
+
+      const bounds = [
+        { x1: 0, y1: 0, x2: VW, y2: 0 },
+        { x1: VW, y1: 0, x2: VW, y2: VH },
+        { x1: VW, y1: VH, x2: 0, y2: VH },
+        { x1: 0, y1: VH, x2: 0, y2: 0 }
+      ];
+      let boundT = 2000;
+      for (const b of bounds) {
+        const inter = intersectRaySegment(ox, oy, dx, dy, b.x1, b.y1, b.x2, b.y2);
+        if (inter && inter.t < boundT) boundT = inter.t;
+      }
+
+      const targetT = intersectRayCircle(ox, oy, dx, dy, stage.target.x, stage.target.y, stage.target.r);
+      const nextStopT = best ? best.t : boundT;
+      if (targetT !== null && targetT < nextStopT && events.length >= stage.minEvents) {
+        points.push({ x: ox + dx * targetT, y: oy + dy * targetT });
+        hitTarget = true;
+        break;
+      }
+
+      if (!best) {
+        points.push({ x: ox + dx * boundT, y: oy + dy * boundT });
+        break;
+      }
+
+      const s = best.surface;
+      const sx = s.x2 - s.x1, sy = s.y2 - s.y1;
+      let nx = -sy, ny = sx;
+      const nLen = Math.hypot(nx, ny) || 1;
+      nx /= nLen; ny /= nLen;
+      if (dot(dx, dy, nx, ny) > 0) {
+        nx = -nx; ny = -ny;
+      }
+
+      const cosI = Math.max(-1, Math.min(1, -dot(dx, dy, nx, ny)));
+      const incAngle = Math.round(rad2deg(Math.acos(cosI)));
+
+      points.push({ x: best.x, y: best.y });
+      ox = best.x;
+      oy = best.y;
+
+      if (s.type === 'mirror') {
+        const dDotN = dot(dx, dy, nx, ny);
+        dx = dx - 2 * dDotN * nx;
+        dy = dy - 2 * dDotN * ny;
+        const norm = vecNorm(dx, dy);
+        dx = norm.x; dy = norm.y;
+        events.push({ type: 'reflect', x: ox, y: oy, nx, ny, angle1: incAngle, angle2: incAngle, label: s.label || '鏡' });
+      } else if (s.type === 'interface') {
+        const n1 = currentN;
+        const n2 = Math.abs(currentN - s.nA) < 0.05 ? s.nB : s.nA;
+        const ratio = n1 / n2;
+        const sinT2 = ratio * ratio * (1 - cosI * cosI);
+
+        if (sinT2 > 1.0) {
+          const dDotN = dot(dx, dy, nx, ny);
+          dx = dx - 2 * dDotN * nx;
+          dy = dy - 2 * dDotN * ny;
+          const norm = vecNorm(dx, dy);
+          dx = norm.x; dy = norm.y;
+          totalInternalReflection = true;
+          events.push({ type: 'tir', x: ox, y: oy, nx, ny, angle1: incAngle, angle2: incAngle, label: s.label || '水面' });
+        } else {
+          const cosT = Math.sqrt(Math.max(0, 1 - sinT2));
+          dx = ratio * dx + (ratio * cosI - cosT) * nx;
+          dy = ratio * dy + (ratio * cosI - cosT) * ny;
+          const norm = vecNorm(dx, dy);
+          dx = norm.x; dy = norm.y;
+          const refAngle = Math.round(rad2deg(Math.acos(cosT)));
+          currentN = n2;
+          events.push({ type: 'refract', x: ox, y: oy, nx, ny, angle1: incAngle, angle2: refAngle, n1, n2, label: s.label || '境界' });
+        }
+      }
+    }
+
+    return { points, events, hitTarget, totalInternalReflection };
+  }
+
+  // ==================== ステージ生成 ====================
+  function createStageMirror() {
+    const mirrorOnTop = Math.random() < 0.5;
+    const mirrorY = mirrorOnTop ? randInt(105, 150) : randInt(380, 430);
+    const emitter = { x: 115, y: mirrorOnTop ? randInt(315, 395) : randInt(145, 225) };
+    const solutionDeg = mirrorOnTop ? -randInt(24, 48) : randInt(24, 48);
+
+    const stage = {
+      id: 'mirror',
+      genre: '鏡にビームを打つ',
+      prompt: '鏡の「入射角＝反射角」を使って的を撃ち抜け！',
+      isBonus: false,
+      startN: N_AIR,
+      minEvents: 1,
+      emitter,
+      angleMin: mirrorOnTop ? -75 : 5,
+      angleMax: mirrorOnTop ? -5 : 75,
+      initAngle: mirrorOnTop ? -15 : 15,
+      surfaces: [
+        { type: 'mirror', x1: 200, y1: mirrorY, x2: 880, y2: mirrorY, label: '鏡' }
+      ],
+      mediaRegions: [],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 3) {
+      const p1 = res.points[1], p2 = res.points[2];
+      const frac = rand(0.45, 0.72);
+      stage.target.x = p1.x + (p2.x - p1.x) * frac;
+      stage.target.y = p1.y + (p2.y - p1.y) * frac;
+    }
+    return stage;
+  }
+
+  function createStageAirToWater() {
+    const waterY = randInt(245, 290);
+    const emitter = { x: 115, y: randInt(100, 165) };
+    const solutionDeg = randInt(24, 52);
+
+    const stage = {
+      id: 'air_water',
+      genre: '水にビームを打つ',
+      prompt: '空気→水では法線に近づくように折れ曲がるぞ！',
+      isBonus: false,
+      startN: N_AIR,
+      minEvents: 1,
+      emitter,
+      angleMin: 5,
+      angleMax: 75,
+      initAngle: 15,
+      surfaces: [
+        { type: 'interface', x1: 0, y1: waterY, x2: VW, y2: waterY, nA: N_AIR, nB: N_WATER, label: '水面' }
+      ],
+      mediaRegions: [
+        { x: 0, y: waterY, w: VW, h: VH - waterY, type: 'water', label: '水 (n=1.33)' }
+      ],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 3) {
+      const p1 = res.points[1], p2 = res.points[2];
+      const frac = rand(0.42, 0.75);
+      stage.target.x = Math.min(870, p1.x + (p2.x - p1.x) * frac);
+      stage.target.y = Math.min(480, p1.y + (p2.y - p1.y) * frac);
+    }
+    return stage;
+  }
+
+  function createStageWaterToAir() {
+    const waterY = randInt(250, 295);
+    const emitter = { x: 115, y: randInt(375, 445) };
+    const solutionDeg = -randInt(46, 64);
+
+    const stage = {
+      id: 'water_air',
+      genre: '水中から陸上にビームを打つ',
+      prompt: '水→空気では法線から離れるように曲がる！（急すぎない角度だと全反射に注意）',
+      isBonus: false,
+      startN: N_WATER,
+      minEvents: 1,
+      emitter,
+      angleMin: -78,
+      angleMax: -10,
+      initAngle: -55,
+      surfaces: [
+        { type: 'interface', x1: 0, y1: waterY, x2: VW, y2: waterY, nA: N_WATER, nB: N_AIR, label: '水面' }
+      ],
+      mediaRegions: [
+        { x: 0, y: waterY, w: VW, h: VH - waterY, type: 'water', label: '水 (n=1.33)' }
+      ],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 3) {
+      const p1 = res.points[1], p2 = res.points[2];
+      const frac = rand(0.4, 0.72);
+      stage.target.x = Math.min(870, p1.x + (p2.x - p1.x) * frac);
+      stage.target.y = Math.max(70, p1.y + (p2.y - p1.y) * frac);
+    }
+    return stage;
+  }
+
+  function createBonusTIR() {
+    const waterY = 205;
+    const emitter = { x: 115, y: 405 };
+    const solutionDeg = -randInt(25, 34);
+
+    const stage = {
+      id: 'bonus_tir',
+      genre: 'BONUS：全反射',
+      prompt: '★ボーナス！水面で「全反射」させて水中の的を撃ち抜け！（入射角 約49°以上）',
+      isBonus: true,
+      startN: N_WATER,
+      minEvents: 1,
+      emitter,
+      angleMin: -72,
+      angleMax: -10,
+      initAngle: -50,
+      surfaces: [
+        { type: 'interface', x1: 0, y1: waterY, x2: VW, y2: waterY, nA: N_WATER, nB: N_AIR, label: '水面' }
+      ],
+      mediaRegions: [
+        { x: 0, y: waterY, w: VW, h: VH - waterY, type: 'water', label: '水 (n=1.33)' }
+      ],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 3) {
+      const p1 = res.points[1], p2 = res.points[2];
+      const frac = rand(0.55, 0.78);
+      stage.target.x = Math.min(875, p1.x + (p2.x - p1.x) * frac);
+      stage.target.y = Math.min(470, p1.y + (p2.y - p1.y) * frac);
+    }
+    return stage;
+  }
+
+  function createBonusDoubleMirror() {
+    const topY = 100;
+    const botY = 440;
+    const emitter = { x: 110, y: 310 };
+    const solutionDeg = -randInt(38, 48);
+
+    const stage = {
+      id: 'bonus_double_mirror',
+      genre: 'BONUS：2回反射',
+      prompt: '★ボーナス！上下2枚の鏡で「2回反射」させて的を撃ち抜け！',
+      isBonus: true,
+      startN: N_AIR,
+      minEvents: 2,
+      emitter,
+      angleMin: -70,
+      angleMax: -10,
+      initAngle: -25,
+      surfaces: [
+        { type: 'mirror', x1: 180, y1: topY, x2: 720, y2: topY, label: '上の鏡' },
+        { type: 'mirror', x1: 300, y1: botY, x2: 900, y2: botY, label: '下の鏡' }
+      ],
+      mediaRegions: [],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 4) {
+      const p2 = res.points[2], p3 = res.points[3];
+      const frac = rand(0.42, 0.68);
+      stage.target.x = Math.min(885, p2.x + (p3.x - p2.x) * frac);
+      stage.target.y = Math.max(120, p2.y + (p3.y - p2.y) * frac);
+    }
+    return stage;
+  }
+
+  function createBonusReflectThenRefract() {
+    const mirrorY = 105;
+    const waterY = 305;
+    const emitter = { x: 110, y: 245 };
+    const solutionDeg = -randInt(30, 42);
+
+    const stage = {
+      id: 'bonus_reflect_refract',
+      genre: 'BONUS：反射後に屈折',
+      prompt: '★ボーナス！上の鏡で反射させた後、水面で屈折させて水中の的を撃ち抜け！',
+      isBonus: true,
+      startN: N_AIR,
+      minEvents: 2,
+      emitter,
+      angleMin: -70,
+      angleMax: -10,
+      initAngle: -20,
+      surfaces: [
+        { type: 'mirror', x1: 180, y1: mirrorY, x2: 760, y2: mirrorY, label: '鏡' },
+        { type: 'interface', x1: 0, y1: waterY, x2: VW, y2: waterY, nA: N_AIR, nB: N_WATER, label: '水面' }
+      ],
+      mediaRegions: [
+        { x: 0, y: waterY, w: VW, h: VH - waterY, type: 'water', label: '水 (n=1.33)' }
+      ],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 4) {
+      const p2 = res.points[2], p3 = res.points[3];
+      const frac = rand(0.45, 0.72);
+      stage.target.x = Math.min(885, p2.x + (p3.x - p2.x) * frac);
+      stage.target.y = Math.min(480, p2.y + (p3.y - p2.y) * frac);
+    }
+    return stage;
+  }
+
+  function createBonusDoubleRefract() {
+    const gTop = 185;
+    const gBot = 355;
+    const emitter = { x: 110, y: 105 };
+    const solutionDeg = randInt(24, 38);
+
+    const stage = {
+      id: 'bonus_double_refract',
+      genre: 'BONUS：2回屈折',
+      prompt: '★ボーナス！空気→ガラス→空気で「2回屈折」させて的を撃ち抜け！',
+      isBonus: true,
+      startN: N_AIR,
+      minEvents: 2,
+      emitter,
+      angleMin: 8,
+      angleMax: 68,
+      initAngle: 15,
+      surfaces: [
+        { type: 'interface', x1: 0, y1: gTop, x2: VW, y2: gTop, nA: N_AIR, nB: N_GLASS, label: 'ガラス上面' },
+        { type: 'interface', x1: 0, y1: gBot, x2: VW, y2: gBot, nA: N_GLASS, nB: N_AIR, label: 'ガラス下面' }
+      ],
+      mediaRegions: [
+        { x: 0, y: gTop, w: VW, h: gBot - gTop, type: 'glass', label: 'ガラス (n=1.5)' }
+      ],
+      target: { x: 0, y: 0, r: 28 },
+      solutionDeg
+    };
+    const res = traceRay({ ...stage, target: { x: -999, y: -999, r: 1 } }, solutionDeg);
+    if (res.points.length >= 4) {
+      const p2 = res.points[2], p3 = res.points[3];
+      const frac = rand(0.45, 0.72);
+      stage.target.x = Math.min(885, p2.x + (p3.x - p2.x) * frac);
+      stage.target.y = Math.min(485, p2.y + (p3.y - p2.y) * frac);
+    }
+    return stage;
+  }
+
+  function buildStageSet() {
+    const pool = [
+      createStageMirror,
+      createStageAirToWater,
+      createStageWaterToAir,
+      [createStageMirror, createStageAirToWater, createStageWaterToAir][randInt(0, 2)],
+      [createStageMirror, createStageAirToWater, createStageWaterToAir][randInt(0, 2)]
+    ];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const stages = pool.map(fn => fn());
+
+    const bonusPool = [
+      createBonusTIR,
+      createBonusDoubleMirror,
+      createBonusReflectThenRefract,
+      createBonusDoubleRefract
+    ];
+    stages.push(bonusPool[randInt(0, bonusPool.length - 1)]());
+    return stages;
+  }
+
+  // ==================== ゲーム状態 & DOM参照 ====================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const els = {
+    titleScreen: document.getElementById('titleScreen'),
+    startGameBtn: document.getElementById('startGameBtn'),
+    stageBadge: document.getElementById('stageBadge'),
+    genreLabel: document.getElementById('genreLabel'),
+    scoreDisplay: document.getElementById('scoreDisplay'),
+    missDisplay: document.getElementById('missDisplay'),
+    soundToggleBtn: document.getElementById('soundToggleBtn'),
+    bonusBanner: document.getElementById('bonusBanner'),
+    promptText: document.getElementById('promptText'),
+    angleHud: document.getElementById('angleHud'),
+    angleReadout: document.getElementById('angleReadout'),
+    angleSlider: document.getElementById('angleSlider'),
+    angleMinusBtn: document.getElementById('angleMinusBtn'),
+    anglePlusBtn: document.getElementById('anglePlusBtn'),
+    guideToggleBtn: document.getElementById('guideToggleBtn'),
+    fireBtn: document.getElementById('fireBtn'),
+    resultCard: document.getElementById('resultCard'),
+    resultTitle: document.getElementById('resultTitle'),
+    resultPoints: document.getElementById('resultPoints'),
+    resultExplain: document.getElementById('resultExplain'),
+    retryStageBtn: document.getElementById('retryStageBtn'),
+    nextStageBtn: document.getElementById('nextStageBtn'),
+    finalScreen: document.getElementById('finalScreen'),
+    finalScore: document.getElementById('finalScore'),
+    finalRank: document.getElementById('finalRank'),
+    stageHistoryList: document.getElementById('stageHistoryList'),
+    playAgainBtn: document.getElementById('playAgainBtn'),
+    progressDots: document.querySelectorAll('#progressBar .step-dot')
+  };
+
+  let stages = [];
+  let stageIndex = 0;
+  let score = 0;
+  let totalMiss = 0;
+  let stageMiss = 0;
+  let angleDeg = 0;
+  let showGuide = true;
+  let state = 'aim';
+  let activeTrace = null;
+  let lastMissTrace = null;
+  let beamProgress = 0;
+  let lastEventSoundIdx = -1;
+  let explosionTime = 0;
+  let speedLineAlpha = 0;
+  let chargePulse = 0;
+  let history = [];
+  let isDragging = false;
+  let scale = 1, offsetX = 0, offsetY = 0;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const sx = rect.width / VW;
+    const sy = rect.height / VH;
+    scale = Math.min(sx, sy);
+    offsetX = (rect.width - VW * scale) / 2;
+    offsetY = (rect.height - VH * scale) / 2;
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function updateProgressDots() {
+    els.progressDots.forEach((dot, i) => {
+      dot.classList.remove('active', 'done');
+      if (i < stageIndex) dot.classList.add('done');
+      if (i === stageIndex) dot.classList.add('active');
+    });
+  }
+
+  // ==================== UI 更新 & ゲーム進行 ====================
+  function startNewGame() {
+    sfx.playClick();
+    stages = buildStageSet();
+    stageIndex = 0;
+    score = 0;
+    totalMiss = 0;
+    history = [];
+    els.titleScreen.classList.add('hidden');
+    els.finalScreen.classList.add('hidden');
+    loadStage(0);
+  }
+
+  function loadStage(idx) {
+    stageIndex = idx;
+    const s = stages[idx];
+    stageMiss = 0;
+    state = 'aim';
+    activeTrace = null;
+    lastMissTrace = null;
+    beamProgress = 0;
+    explosionTime = 0;
+    speedLineAlpha = 0;
+
+    angleDeg = s.initAngle;
+    els.angleSlider.min = s.angleMin;
+    els.angleSlider.max = s.angleMax;
+    els.angleSlider.value = angleDeg;
+    updateAngleLabels();
+    updateProgressDots();
+
+    els.stageBadge.textContent = s.isBonus ? 'BONUS!' : `STAGE ${idx + 1}/5`;
+    els.stageBadge.className = s.isBonus
+      ? 'bg-pink-500 text-white comic-border-sm rounded-xl px-2.5 py-0.5 text-xs font-black whitespace-nowrap'
+      : 'bg-yellow-300 comic-border-sm rounded-xl px-2.5 py-0.5 text-xs font-black whitespace-nowrap';
+    els.bonusBanner.classList.toggle('hidden', !s.isBonus);
+    els.genreLabel.textContent = s.genre;
+    els.promptText.textContent = s.prompt;
+    els.scoreDisplay.textContent = score;
+    els.missDisplay.textContent = totalMiss;
+    els.resultCard.classList.add('hidden');
+    els.fireBtn.disabled = false;
+
+    resizeCanvas();
+  }
+
+  function updateAngleLabels() {
+    const label = `${angleDeg > 0 ? '+' : ''}${Math.round(angleDeg)}°`;
+    els.angleReadout.textContent = label;
+    els.angleHud.textContent = label;
+  }
+
+  function fireBeam() {
+    if (state !== 'aim') return;
+    sfx.playFire();
+    const s = stages[stageIndex];
+    activeTrace = traceRay(s, angleDeg);
+    beamProgress = 0;
+    lastEventSoundIdx = -1;
+    state = 'firing';
+    els.fireBtn.disabled = true;
+    els.resultCard.classList.add('hidden');
+  }
+
+  function buildExplainText(stage, trace) {
+    const ev = trace.events[0];
+    if (trace.hitTarget) {
+      if (stage.id === 'mirror' && ev) {
+        return `入射角 ${ev.angle1}° ＝ 反射角 ${ev.angle2}°！鏡の反射の法則、完璧だ！`;
+      }
+      if (stage.id === 'air_water' && ev) {
+        return `空気(n=1.0)→水(n=1.33)！入射角 ${ev.angle1}° より屈折角 ${ev.angle2}° が小さくなり、法線に近づいたぞ！`;
+      }
+      if (stage.id === 'water_air' && ev) {
+        return `水(n=1.33)→空気(n=1.0)！入射角 ${ev.angle1}° より屈折角 ${ev.angle2}° が大きくなり、法線から離れたぞ！`;
+      }
+      if (stage.id === 'bonus_tir' && ev) {
+        return `全反射成功！臨界角(約48.8°)より大きい入射角 ${ev.angle1}° で撃ったから、水面で跳ね返ったぞ！`;
+      }
+      if (stage.id === 'bonus_double_mirror') {
+        return `2回反射クリア！2枚の鏡どちらも「入射角＝反射角」でつなげたぞ！`;
+      }
+      if (stage.id === 'bonus_reflect_refract') {
+        return `反射＆屈折のコンボ成功！鏡で跳ね返してから、水面で法線側に曲げられたぞ！`;
+      }
+      if (stage.id === 'bonus_double_refract') {
+        return `2回屈折クリア！ガラスに入るとき法線に近づき、出るとき再び法線から離れたぞ！`;
+      }
+      return 'ナイスショット！光の法則を見抜いたぞ！';
+    } else {
+      if (trace.totalInternalReflection && stage.id === 'water_air') {
+        return `全反射してしまった！水→空気では、もっと急な角度（法線に近い角度）で撃つと陸上に出られるよ！`;
+      }
+      if (stage.id === 'bonus_tir' && !trace.totalInternalReflection) {
+        return `おしい！今は空気に抜けてしまったよ。もっと浅い角度にして、入射角を約49°以上にしよう！`;
+      }
+      if (stage.id === 'air_water') {
+        return `ヒント：光が空気から水に入るときは、法線に近づく向きに折れ曲がるよ！発射角を調整してみよう！`;
+      }
+      if (stage.id === 'mirror') {
+        return `ヒント：鏡では「入射角＝反射角」になるよ。前回の軌道（薄い点線）を参考に微調整してみよう！`;
+      }
+      return `前回の軌道（薄い点線）を参考に、発射角度を少し調整して再挑戦しよう！`;
+    }
+  }
+
+  function showStageResult(trace) {
+    const s = stages[stageIndex];
+    state = 'result';
+    els.resultCard.classList.remove('hidden');
+    els.resultExplain.textContent = buildExplainText(s, trace);
+
+    if (trace.hitTarget) {
+      sfx.playHit();
+      explosionTime = 1.0;
+      speedLineAlpha = 1.0;
+      const basePts = s.isBonus ? 2000 : 1000;
+      const penalty = Math.min(stageMiss * 200, basePts - 200);
+      const earned = Math.max(200, basePts - penalty);
+      score += earned;
+      els.scoreDisplay.textContent = score;
+
+      history.push({
+        label: s.isBonus ? 'BONUS' : `STAGE ${stageIndex + 1}`,
+        genre: s.genre,
+        miss: stageMiss,
+        earned
+      });
+
+      els.resultTitle.textContent = s.isBonus ? 'BONUS CLEAR!' : (stageMiss === 0 ? 'PERFECT!!' : 'HIT!!');
+      els.resultTitle.className = s.isBonus
+        ? 'font-comic text-3xl text-yellow-400 leading-none drop-shadow-[2px_2px_0_#111827]'
+        : 'font-comic text-3xl text-pink-500 leading-none drop-shadow-[2px_2px_0_#111827]';
+      els.resultPoints.textContent = `+${earned} PTS`;
+      els.resultPoints.classList.remove('hidden');
+      els.retryStageBtn.classList.add('hidden');
+      els.nextStageBtn.classList.remove('hidden');
+      els.nextStageBtn.textContent = stageIndex === stages.length - 1 ? '🏆 リザルトを見る' : '次のステージへ ▶';
+    } else {
+      sfx.playMiss();
+      totalMiss++;
+      stageMiss++;
+      lastMissTrace = trace;
+      els.missDisplay.textContent = totalMiss;
+      els.resultTitle.textContent = 'MISS...';
+      els.resultTitle.className = 'font-comic text-3xl text-sky-500 leading-none drop-shadow-[2px_2px_0_#111827]';
+      els.resultPoints.classList.add('hidden');
+      els.retryStageBtn.classList.remove('hidden');
+      els.nextStageBtn.classList.add('hidden');
+    }
+  }
+
+  function showFinalScreen() {
+    sfx.playHit();
+    els.finalScreen.classList.remove('hidden');
+    els.finalScore.textContent = score;
+    const rank = score >= 6200 ? 'S' : score >= 5000 ? 'A' : score >= 3600 ? 'B' : 'C';
+    els.finalRank.textContent = rank;
+
+    els.stageHistoryList.innerHTML = history.map(h => `
+      <div class="flex items-center justify-between bg-white comic-border-sm rounded-xl px-3 py-1.5">
+        <div class="truncate mr-2">
+          <span class="text-pink-600 font-black mr-1">${h.label}</span>
+          <span class="text-slate-800">${h.genre}</span>
+        </div>
+        <div class="shrink-0 text-right">
+          <span class="text-cyan-700 font-black">+${h.earned}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ==================== イベントリスナー ====================
+  els.startGameBtn.addEventListener('click', startNewGame);
+  els.playAgainBtn.addEventListener('click', startNewGame);
+
+  els.angleSlider.addEventListener('input', e => {
+    if (state !== 'aim') return;
+    angleDeg = Number(e.target.value);
+    updateAngleLabels();
+  });
+
+  els.angleMinusBtn.addEventListener('click', () => {
+    if (state !== 'aim') return;
+    sfx.playClick();
+    const s = stages[stageIndex];
+    angleDeg = Math.max(s.angleMin, angleDeg - 1);
+    els.angleSlider.value = angleDeg;
+    updateAngleLabels();
+  });
+
+  els.anglePlusBtn.addEventListener('click', () => {
+    if (state !== 'aim') return;
+    sfx.playClick();
+    const s = stages[stageIndex];
+    angleDeg = Math.min(s.angleMax, angleDeg + 1);
+    els.angleSlider.value = angleDeg;
+    updateAngleLabels();
+  });
+
+  els.guideToggleBtn.addEventListener('click', () => {
+    sfx.playClick();
+    showGuide = !showGuide;
+    els.guideToggleBtn.textContent = `📐 法線ガイド: ${showGuide ? 'ON' : 'OFF'}`;
+    els.guideToggleBtn.classList.toggle('bg-yellow-200', showGuide);
+    els.guideToggleBtn.classList.toggle('bg-slate-200', !showGuide);
+  });
+
+  els.soundToggleBtn.addEventListener('click', () => {
+    sfx.muted = !sfx.muted;
+    els.soundToggleBtn.textContent = sfx.muted ? '🔇 OFF' : '🔊 音ON';
+  });
+
+  els.fireBtn.addEventListener('click', fireBeam);
+
+  els.retryStageBtn.addEventListener('click', () => {
+    sfx.playClick();
+    state = 'aim';
+    activeTrace = null;
+    els.resultCard.classList.add('hidden');
+    els.fireBtn.disabled = false;
+  });
+
+  els.nextStageBtn.addEventListener('click', () => {
+    sfx.playClick();
+    if (stageIndex + 1 < stages.length) {
+      loadStage(stageIndex + 1);
+    } else {
+      showFinalScreen();
+    }
+  });
+
+  function updateAngleFromPointer(clientX, clientY) {
+    if (state !== 'aim' || !stages[stageIndex]) return;
+    const rect = canvas.getBoundingClientRect();
+    const vx = (clientX - rect.left - offsetX) / scale;
+    const vy = (clientY - rect.top - offsetY) / scale;
+    const s = stages[stageIndex];
+    const dx = vx - s.emitter.x;
+    const dy = vy - s.emitter.y;
+    if (dx <= 10) return;
+    let deg = Math.round(rad2deg(Math.atan2(dy, dx)));
+    deg = Math.max(s.angleMin, Math.min(s.angleMax, deg));
+    angleDeg = deg;
+    els.angleSlider.value = deg;
+    updateAngleLabels();
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (state !== 'aim') return;
+    isDragging = true;
+    updateAngleFromPointer(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointermove', e => {
+    if (!isDragging) return;
+    updateAngleFromPointer(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; });
+
+  // ==================== 描画ヘルパー ====================
+  function drawRobot(x, y, aimRad, pulse) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    ctx.fillStyle = 'rgba(17,24,39,0.16)';
+    ctx.beginPath();
+    ctx.ellipse(0, 42, 30, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#00e5ff';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-10, -8);
+    ctx.lineTo(-42, -26);
+    ctx.lineTo(-30, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#e0f7fa';
+    ctx.beginPath();
+    ctx.roundRect(-20, -14, 34, 34, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ff2e88';
+    ctx.beginPath();
+    ctx.arc(-2, 4, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(-20, 20, 14, 18, 4);
+    ctx.roundRect(-2, 20, 14, 18, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.roundRect(-18, -42, 32, 28, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff2e88';
+    ctx.beginPath();
+    ctx.moveTo(-2, -38);
+    ctx.lineTo(-24, -52);
+    ctx.lineTo(-16, -38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-2, -38);
+    ctx.lineTo(20, -52);
+    ctx.lineTo(12, -38);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#111827';
+    ctx.beginPath();
+    ctx.roundRect(-12, -32, 22, 9, 4);
+    ctx.fill();
+    ctx.fillStyle = '#00ff88';
+    ctx.beginPath();
+    ctx.ellipse(-6, -27.5, 4, 2.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(4, -27.5, 4, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(aimRad);
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.roundRect(-10, -8, 42, 16, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#0097a7';
+    ctx.beginPath();
+    ctx.roundRect(24, -12, 14, 24, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    const glowR = 9 + Math.sin(pulse) * 3;
+    const grad = ctx.createRadialGradient(38, 0, 2, 38, 0, glowR + 10);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.4, '#00e5ff');
+    grad.addColorStop(1, 'rgba(0,229,255,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(38, 0, glowR + 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawTarget(t, pulse) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    const scaleR = 1 + Math.sin(pulse * 1.4) * 0.05;
+    ctx.scale(scaleR, scaleR);
+
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 3;
+
+    ctx.fillStyle = '#ff2e88';
+    ctx.beginPath();
+    ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, t.r * 0.68, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath();
+    ctx.arc(0, 0, t.r * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawSpeedLines(alpha) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.translate(VW / 2, VH / 2);
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.fillStyle = '#ffe600';
+    for (let i = 0; i < 24; i++) {
+      ctx.rotate((Math.PI * 2) / 24);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-14, -700);
+      ctx.lineTo(14, -700);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPolyline(points, limitLen, color, width, dash = []) {
+    if (points.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+
+    let remain = limitLen;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+      if (remain >= segLen) {
+        ctx.lineTo(b.x, b.y);
+        remain -= segLen;
+      } else if (remain > 0) {
+        const f = remain / segLen;
+        ctx.lineTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+        break;
+      } else {
+        break;
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function polylineTotalLen(points) {
+    let total = 0;
+    for (let i = 1; i < points.length; i++) {
+      total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    return total;
+  }
+
+  // ==================== メイン描画ループ ====================
+  let prevTs = 0;
+  function render(ts) {
+    const dt = Math.min(0.05, (ts - prevTs) / 1000 || 0.016);
+    prevTs = ts;
+    chargePulse += dt * 5;
+
+    const w = canvas.width / (Math.min(window.devicePixelRatio || 1, 2));
+    const h = canvas.height / (Math.min(window.devicePixelRatio || 1, 2));
+    ctx.clearRect(0, 0, w, h);
+
+    if (stages.length === 0) {
+      requestAnimationFrame(render);
+      return;
+    }
+
+    const s = stages[stageIndex];
+
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, VW, VH);
+
+    ctx.strokeStyle = 'rgba(14,165,233,0.09)';
+    ctx.lineWidth = 1.5;
+    for (let gx = 0; gx <= VW; gx += 40) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); ctx.stroke();
+    }
+    for (let gy = 0; gy <= VH; gy += 40) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(VW, gy); ctx.stroke();
+    }
+
+    for (const r of s.mediaRegions) {
+      if (r.type === 'water') {
+        const wg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+        wg.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+        wg.addColorStop(1, 'rgba(2, 132, 199, 0.48)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillStyle = '#0369a1';
+        ctx.font = 'bold 14px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText(r.label, r.x + 14, r.y + 24);
+      } else if (r.type === 'glass') {
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.42)';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillStyle = '#047857';
+        ctx.font = 'bold 14px "M PLUS Rounded 1c", sans-serif';
+        ctx.fillText(r.label, r.x + 14, r.y + 24);
+      }
+    }
+
+    for (const sf of s.surfaces) {
+      if (sf.type === 'mirror') {
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sf.x1, sf.y1);
+        ctx.lineTo(sf.x2, sf.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sf.x1, sf.y1);
+        ctx.lineTo(sf.x2, sf.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sf.x1, sf.y1);
+        ctx.lineTo(sf.x2, sf.y2);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(sf.x1, sf.y1);
+        ctx.lineTo(sf.x2, sf.y2);
+        ctx.stroke();
+      }
+    }
+
+    if (lastMissTrace) {
+      drawPolyline(lastMissTrace.points, 9999, 'rgba(255,46,136,0.28)', 4, [8, 8]);
+    }
+
+    const aimRad = deg2rad(angleDeg);
+    if (state === 'aim') {
+      const previewLen = 115;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,151,167,0.65)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(s.emitter.x, s.emitter.y);
+      ctx.lineTo(s.emitter.x + Math.cos(aimRad) * previewLen, s.emitter.y + Math.sin(aimRad) * previewLen);
+      ctx.stroke();
+      ctx.restore();
+
+      if (showGuide) {
+        const pTrace = traceRay({ ...s, target: { x: -999, y: -999, r: 1 } }, angleDeg);
+        if (pTrace.events.length > 0) {
+          const ev = pTrace.events[0];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(17,24,39,0.5)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(ev.x - ev.nx * 75, ev.y - ev.ny * 75);
+          ctx.lineTo(ev.x + ev.nx * 75, ev.y + ev.ny * 75);
+          ctx.stroke();
+
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 12px "M PLUS Rounded 1c", sans-serif';
+          ctx.fillText(`入射角 ${ev.angle1}°`, ev.x + 10, ev.y + (ev.ny > 0 ? 22 : -14));
+          ctx.restore();
+        }
+      }
+    }
+
+    if (activeTrace) {
+      const total = polylineTotalLen(activeTrace.points);
+      if (state === 'firing') {
+        beamProgress += dt * 980;
+        let acc = 0;
+        for (let i = 0; i < activeTrace.events.length; i++) {
+          const p0 = activeTrace.points[i], p1 = activeTrace.points[i + 1];
+          acc += Math.hypot(p1.x - p0.x, p1.y - p0.y);
+          if (beamProgress >= acc && i > lastEventSoundIdx) {
+            sfx.playBounce();
+            lastEventSoundIdx = i;
+          }
+        }
+        if (beamProgress >= total) {
+          beamProgress = total;
+          showStageResult(activeTrace);
+        }
+      }
+      drawPolyline(activeTrace.points, beamProgress, 'rgba(0,229,255,0.45)', 16);
+      drawPolyline(activeTrace.points, beamProgress, '#00e5ff', 8);
+      drawPolyline(activeTrace.points, beamProgress, '#ffffff', 3);
+
+      if (state === 'result') {
+        for (const ev of activeTrace.events) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(17,24,39,0.45)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(ev.x - ev.nx * 55, ev.y - ev.ny * 55);
+          ctx.lineTo(ev.x + ev.nx * 55, ev.y + ev.ny * 55);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffe600';
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(ev.x - 36, ev.y - 12, 72, 22, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 11px "M PLUS Rounded 1c", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(ev.type === 'tir' ? `全反射${ev.angle1}°` : `${ev.angle1}°→${ev.angle2}°`, ev.x, ev.y + 3);
+          ctx.restore();
+        }
+      }
+    }
+
+    if (explosionTime <= 0.05) {
+      drawTarget(s.target, chargePulse);
+    } else {
+      explosionTime = Math.max(0, explosionTime - dt * 1.4);
+      const r = 30 + (1 - explosionTime) * 70;
+      ctx.save();
+      ctx.globalAlpha = explosionTime;
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath();
+      ctx.arc(s.target.x, s.target.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff2e88';
+      ctx.beginPath();
+      ctx.arc(s.target.x, s.target.y, r * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawRobot(s.emitter.x, s.emitter.y, aimRad, chargePulse);
+
+    if (speedLineAlpha > 0) {
+      drawSpeedLines(speedLineAlpha);
+      speedLineAlpha = Math.max(0, speedLineAlpha - dt * 1.8);
+    }
+
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  resizeCanvas();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

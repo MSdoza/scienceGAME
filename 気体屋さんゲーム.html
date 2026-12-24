@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>気体ラボ！中1理科ゲーム</title>
+  <!-- Tailwind CSS（レスポンシブレイアウト・ユーティリティ） -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ゲーム用カスタムCSS：アニメーション・手触り・視覚効果 */
+    body {
+      font-family: 'Noto Sans JP', 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #e0f2fe 0%, #f8fafc 55%, #eef2ff 100%);
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    @keyframes charJump {
+      0%, 100% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-12px) scale(1.06); }
+      70% { transform: translateY(-4px) scale(1.02); }
+    }
+
+    @keyframes charShake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-8px) rotate(-3deg); }
+      40% { transform: translateX(8px) rotate(3deg); }
+      60% { transform: translateX(-6px) rotate(-2deg); }
+      80% { transform: translateX(6px) rotate(2deg); }
+    }
+
+    @keyframes floatBubble {
+      0% { transform: translateY(6px) scale(0.5); opacity: 0; }
+      30% { opacity: 0.95; }
+      100% { transform: translateY(-46px) scale(1.2); opacity: 0; }
+    }
+
+    @keyframes popToast {
+      0% { transform: translate(-50%, 8px) scale(0.94); opacity: 0; }
+      15% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -6px) scale(0.96); opacity: 0; }
+    }
+
+    @keyframes urgentPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.35); }
+      50% { transform: scale(1.03); box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+    }
+
+    .anim-jump {
+      animation: charJump 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .anim-shake {
+      animation: charShake 0.4s ease-in-out;
+    }
+
+    .urgent-pulse {
+      animation: urgentPulse 0.8s ease-in-out infinite;
+    }
+
+    .bubble-particle {
+      position: absolute;
+      bottom: 6px;
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: floatBubble 0.8s ease-out forwards;
+    }
+
+    .toast-anim {
+      animation: popToast 1.25s ease-in-out forwards;
+    }
+
+    .game-btn {
+      transition: transform 0.08s ease, box-shadow 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.12);
+    }
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.12);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-sky-200">
+  <div class="max-w-3xl mx-auto px-2.5 sm:px-4 py-2 sm:py-3 h-full flex flex-col overflow-hidden">
+    <!-- ヘッダー（タイトル・スコア・タイマー・ミュート） -->
+    <header class="bg-white/90 backdrop-blur rounded-2xl shadow-sm border border-slate-200/80 px-3 py-2 mb-2 shrink-0">
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xl sm:text-2xl" aria-hidden="true">🧪</span>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">気体ラボ！</h1>
+            <p class="text-[10px] sm:text-[11px] text-slate-500 leading-tight">中1理科・気体の発生（120秒）</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <div class="bg-sky-50 border border-sky-200 rounded-lg px-2 py-1 text-center">
+            <div class="text-[9px] font-bold text-sky-600 uppercase leading-none">スコア</div>
+            <div id="scoreDisplay" class="text-sm sm:text-base font-extrabold text-sky-900 tabular-nums leading-tight">0</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 text-center">
+            <div class="text-[9px] font-bold text-amber-600 uppercase leading-none">コンボ</div>
+            <div id="comboDisplay" class="text-sm sm:text-base font-extrabold text-amber-900 tabular-nums leading-tight">0</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 text-center min-w-[54px]">
+            <div class="text-[9px] font-bold text-rose-600 uppercase leading-none">残り</div>
+            <div id="timeDisplay" class="text-sm sm:text-base font-extrabold text-rose-700 tabular-nums leading-tight">120s</div>
+          </div>
+          <button
+            id="muteBtn"
+            type="button"
+            class="game-btn rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-700"
+            aria-label="効果音のオン・オフを切り替え"
+          >
+            🔊 ON
+          </button>
+        </div>
+      </div>
+      <!-- 残り時間バー（120秒から減少・残り15秒で警告演出） -->
+      <div class="mt-1.5">
+        <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+          <div
+            id="timeBar"
+            class="h-full bg-sky-500 transition-[width,background-color] duration-150 rounded-full"
+            style="width: 100%;"
+          ></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 min-h-0 flex flex-col gap-2 relative overflow-hidden">
+      <!-- フィードバックトースト -->
+      <div
+        id="toastBox"
+        class="hidden fixed top-16 left-1/2 z-50 px-3.5 py-1.5 rounded-xl shadow-lg font-bold text-xs sm:text-sm text-white pointer-events-none whitespace-nowrap"
+      ></div>
+
+      <!-- スタート画面 -->
+      <section id="startScreen" class="bg-white rounded-2xl shadow-md border border-slate-200/80 p-4 sm:p-6 text-center my-auto overflow-y-auto">
+        <div class="text-4xl sm:text-5xl mb-2">🧑‍🔬⚗️✨</div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1.5">注文どおりに気体を作ろう！</h2>
+        <p class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto mb-4 leading-relaxed">
+          制限時間は<strong>120秒</strong>。お客さんの注文に合う<strong>①薬品2つ</strong>→<strong>②集め方1つ</strong>を素早く選ぼう！
+          （毎問シャッフル＆たまに別名登場）
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left max-w-xl mx-auto mb-4">
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-3">
+            <div class="font-extrabold text-sky-900 text-xs sm:text-sm mb-0.5">第1段階：薬品選び（2つ）</div>
+            <p class="text-[11px] sm:text-xs text-sky-800 leading-snug">
+              精鋭7種類から正解の2つを選択。ミスで <strong>-50点</strong>＆コンボリセット。
+            </p>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+            <div class="font-extrabold text-emerald-900 text-xs sm:text-sm mb-0.5">第2段階：集め方選び（1つ）</div>
+            <p class="text-[11px] sm:text-xs text-emerald-800 leading-snug">
+              正解で <strong>+100点</strong>＋コンボボーナス（combo×15点）！ミスで <strong>-50点</strong>。
+            </p>
+          </div>
+        </div>
+
+        <button
+          id="startBtn"
+          type="button"
+          class="game-btn inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-extrabold text-base sm:text-lg px-7 py-3 cursor-pointer"
+        >
+          <span>▶ ゲームスタート（120秒）</span>
+        </button>
+      </section>
+
+      <!-- ゲームプレイ画面 -->
+      <section id="gameScreen" class="hidden flex-1 min-h-0 flex flex-col gap-2 overflow-hidden">
+        <!-- お客さん＆注文カード -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 px-3 py-2.5 sm:px-4 sm:py-3 relative overflow-hidden shrink-0">
+          <div id="bubbleContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+          <div class="flex items-center gap-3 relative z-10">
+            <!-- キャラクター＆表情 -->
+            <div class="flex flex-col items-center shrink-0">
+              <div
+                id="customerAvatar"
+                class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-100 border-2 border-slate-200 flex items-center justify-center text-3xl sm:text-4xl select-none"
+              >
+                🧑‍🔬
+              </div>
+              <span id="customerMoodText" class="mt-1 text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+                注文待ち🙂
+              </span>
+            </div>
+
+            <!-- 吹き出し＆待ち時間ゲージ -->
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span id="stepBadge" class="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">
+                  第1段階：薬品を2つ選ぼう
+                </span>
+                <span id="orderCounter" class="text-[11px] font-bold text-slate-400">注文 #1</span>
+              </div>
+
+              <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-1.5 mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-[11px] font-bold text-slate-500">注文：</span>
+                  <span id="targetGasName" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight">酸素</span>
+                </div>
+                <span id="stepInstruction" class="text-[11px] sm:text-xs font-semibold text-slate-600">
+                  を作る薬品を2つ選んでね
+                </span>
+              </div>
+
+              <!-- 待ち時間ゲージ -->
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-500 shrink-0">待ち</span>
+                <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div
+                    id="patienceBar"
+                    class="h-full bg-emerald-500 transition-[width,background-color] duration-150 rounded-full"
+                    style="width: 100%;"
+                  ></div>
+                </div>
+                <span id="patienceLabel" class="text-[10px] font-bold text-slate-500 shrink-0 w-12 text-right">余裕</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第1段階：薬品選びパネル -->
+        <div id="phase1Panel" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 px-3 py-2.5 sm:px-4 sm:py-3 flex-1 min-h-0 flex flex-col justify-between overflow-hidden">
+          <div class="flex flex-col gap-2 min-h-0 flex-1 justify-center">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs sm:text-sm font-extrabold text-slate-800">
+                ① 薬品棚（2つ選択・タップで解除）
+              </h2>
+              <div id="selectedPreview" class="text-[11px] sm:text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">
+                選択中：0 / 2
+              </div>
+            </div>
+
+            <!-- 液体グループ -->
+            <div>
+              <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 mb-1 flex items-center gap-1">
+                <span class="inline-block w-2 h-2 rounded-full bg-cyan-500"></span>
+                液体（2種類）
+              </div>
+              <div id="liquidButtons" class="grid grid-cols-2 gap-1.5 sm:gap-2"></div>
+            </div>
+
+            <!-- 固体・粉グループ -->
+            <div>
+              <div class="text-[10px] sm:text-[11px] font-bold text-slate-500 mb-1 flex items-center gap-1">
+                <span class="inline-block w-2 h-2 rounded-full bg-amber-500"></span>
+                固体・粉（5種類）
+              </div>
+              <div id="solidButtons" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2"></div>
+            </div>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-slate-100 shrink-0">
+            <button
+              id="clearSelectionBtn"
+              type="button"
+              class="game-btn rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3 py-1.5"
+            >
+              選択をリセット
+            </button>
+            <span class="text-[10px] sm:text-xs text-slate-500">2つ選ぶと自動で第2段階へ</span>
+          </div>
+        </div>
+
+        <!-- 第2段階：集め方選びパネル -->
+        <div id="phase2Panel" class="hidden bg-white rounded-2xl shadow-sm border-2 border-emerald-300 px-3 py-3 sm:px-5 sm:py-4 flex-1 min-h-0 flex flex-col justify-center overflow-hidden">
+          <div class="text-center mb-3">
+            <span class="inline-block text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full mb-1">
+              薬品バッチリ！
+            </span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+              ② 発生した気体はどうやって集める？
+            </h2>
+            <p id="phase2Chemicals" class="text-xs text-slate-600 mt-0.5"></p>
+          </div>
+
+          <div id="methodButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3"></div>
+        </div>
+      </section>
+
+      <!-- リザルト画面 -->
+      <section id="resultScreen" class="hidden bg-white rounded-2xl shadow-md border border-slate-200/80 p-4 sm:p-6 my-auto max-h-full flex flex-col overflow-hidden">
+        <div class="text-center mb-3 shrink-0">
+          <div id="rankBadge" class="inline-block text-[11px] font-extrabold px-3 py-0.5 rounded-full bg-indigo-100 text-indigo-800 mb-1">
+            ランク称号
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">タイムアップ！おつかれさま</h2>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-3 shrink-0">
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-2.5 text-center">
+            <div class="text-[11px] font-bold text-sky-600">最終スコア</div>
+            <div id="finalScore" class="text-lg sm:text-2xl font-extrabold text-sky-900 tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-center">
+            <div class="text-[11px] font-bold text-emerald-600">完遂数</div>
+            <div id="finalCorrect" class="text-lg sm:text-2xl font-extrabold text-emerald-900 tabular-nums">0</div>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-center">
+            <div class="text-[11px] font-bold text-amber-600">最大コンボ</div>
+            <div id="finalMaxCombo" class="text-lg sm:text-2xl font-extrabold text-amber-900 tabular-nums">0</div>
+          </div>
+        </div>
+
+        <!-- 今日の復習（ミス履歴：リザルト内のみスクロール可） -->
+        <div class="mb-3 flex-1 min-h-0 flex flex-col">
+          <h3 class="text-xs sm:text-sm font-extrabold text-slate-800 mb-1.5 flex items-center gap-1 shrink-0">
+            <span>📘 今日の復習（間違えたポイント）</span>
+          </h3>
+          <div id="reviewList" class="space-y-1.5 overflow-y-auto pr-1 flex-1 min-h-0"></div>
+        </div>
+
+        <div class="text-center shrink-0">
+          <button
+            id="retryBtn"
+            type="button"
+            class="game-btn inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm sm:text-base px-6 py-2.5 cursor-pointer"
+          >
+            <span>↻ もう一度遊ぶ</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================
+    // データ定義：精鋭7種類の薬品（内部ID判定＋表示ゆらぎ）＆4種類の気体ルール
+    // =========================================================
+    const CHEMICALS = [
+      { id: 'h2o2', baseName: '過酸化水素水', type: 'liquid' },
+      { id: 'hcl', baseName: 'うすい塩酸', type: 'liquid' },
+      { id: 'mno2', baseName: '二酸化マンガン', type: 'solid' },
+      { id: 'caco3', baseName: '石灰石', type: 'solid' },
+      { id: 'metal', baseName: '亜鉛', type: 'solid' },
+      { id: 'nh4cl', baseName: '塩化アンモニウム', type: 'solid' },
+      { id: 'caoh2', baseName: '水酸化カルシウム', type: 'solid' },
+    ];
+
+    const METAL_VARIANTS = ['亜鉛', '鉄', 'マグネシウム'];
+
+    const GAS_ORDERS = [
+      {
+        gas: '酸素',
+        chemicalIds: ['h2o2', 'mno2'],
+        methods: ['水上置換法'],
+        methodLabel: '水上置換法',
+      },
+      {
+        gas: '二酸化炭素',
+        chemicalIds: ['hcl', 'caco3'],
+        methods: ['水上置換法', '下方置換法'],
+        methodLabel: '水上置換法 または 下方置換法',
+      },
+      {
+        gas: '水素',
+        chemicalIds: ['hcl', 'metal'],
+        methods: ['水上置換法'],
+        methodLabel: '水上置換法',
+      },
+      {
+        gas: 'アンモニア',
+        chemicalIds: ['nh4cl', 'caoh2'],
+        methods: ['上方置換法'],
+        methodLabel: '上方置換法',
+      },
+    ];
+
+    const COLLECTION_METHODS = [
+      { method: '水上置換法', icon: '🫧', desc: '水に溶けにくい気体' },
+      { method: '上方置換法', icon: '⬆️', desc: '空気より軽く水に溶ける' },
+      { method: '下方置換法', icon: '⬇️', desc: '空気より重く水に溶ける' },
+    ];
+
+    const CUSTOMERS = ['🧑‍🔬', '👧', '🤖', '👽', '🐱', '🦊'];
+    const GAME_DURATION = 120; // 秒
+    const PATIENCE_DURATION = 12; // お客さん1人の待ち時間（秒）
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // =========================================================
+    // Web Audio API 効果音エンジン（外部音源なし）
+    // =========================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      ensureContext() {
+        if (this.muted) return null;
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          return this.ctx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      playTone(freq, duration, type = 'sine', gainVal = 0.12, delay = 0) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      select() {
+        this.playTone(620, 0.08, 'triangle', 0.09);
+      }
+
+      stepOk() {
+        this.playTone(587.33, 0.09, 'sine', 0.11, 0);
+        this.playTone(880, 0.14, 'sine', 0.11, 0.08);
+      }
+
+      correct() {
+        this.playTone(523.25, 0.1, 'triangle', 0.12, 0);
+        this.playTone(659.25, 0.1, 'triangle', 0.12, 0.08);
+        this.playTone(783.99, 0.12, 'triangle', 0.12, 0.16);
+        this.playTone(1046.5, 0.25, 'sine', 0.13, 0.24);
+      }
+
+      wrong() {
+        this.playTone(220, 0.16, 'sawtooth', 0.09, 0);
+        this.playTone(165, 0.24, 'sawtooth', 0.09, 0.12);
+      }
+
+      gameOver() {
+        this.playTone(523.25, 0.14, 'triangle', 0.12, 0);
+        this.playTone(392.0, 0.14, 'triangle', 0.12, 0.14);
+        this.playTone(329.63, 0.28, 'triangle', 0.12, 0.28);
+      }
+    }
+
+    const soundFX = new SoundFX();
+
+    // =========================================================
+    // ゲーム状態
+    // =========================================================
+    const state = {
+      running: false,
+      timeLeft: GAME_DURATION,
+      score: 0,
+      combo: 0,
+      maxCombo: 0,
+      completedCount: 0,
+      orderNumber: 0,
+      phase: 1, // 1: 薬品選び, 2: 集め方選び
+      currentOrder: null,
+      currentAvatar: '🧑‍🔬',
+      displayNames: {}, // { [chemId]: 表示名 }
+      selectedChemicalIds: [],
+      patienceLeft: PATIENCE_DURATION,
+      mistakes: [],
+      timerId: null,
+      toastId: null,
+      urgentPlayed: false,
+    };
+
+    // DOM参照
+    const el = {
+      scoreDisplay: document.getElementById('scoreDisplay'),
+      comboDisplay: document.getElementById('comboDisplay'),
+      timeDisplay: document.getElementById('timeDisplay'),
+      timeBar: document.getElementById('timeBar'),
+      muteBtn: document.getElementById('muteBtn'),
+      toastBox: document.getElementById('toastBox'),
+      startScreen: document.getElementById('startScreen'),
+      gameScreen: document.getElementById('gameScreen'),
+      resultScreen: document.getElementById('resultScreen'),
+      startBtn: document.getElementById('startBtn'),
+      retryBtn: document.getElementById('retryBtn'),
+      customerAvatar: document.getElementById('customerAvatar'),
+      customerMoodText: document.getElementById('customerMoodText'),
+      stepBadge: document.getElementById('stepBadge'),
+      orderCounter: document.getElementById('orderCounter'),
+      targetGasName: document.getElementById('targetGasName'),
+      stepInstruction: document.getElementById('stepInstruction'),
+      patienceBar: document.getElementById('patienceBar'),
+      patienceLabel: document.getElementById('patienceLabel'),
+      phase1Panel: document.getElementById('phase1Panel'),
+      phase2Panel: document.getElementById('phase2Panel'),
+      phase2Chemicals: document.getElementById('phase2Chemicals'),
+      selectedPreview: document.getElementById('selectedPreview'),
+      liquidButtons: document.getElementById('liquidButtons'),
+      solidButtons: document.getElementById('solidButtons'),
+      methodButtons: document.getElementById('methodButtons'),
+      clearSelectionBtn: document.getElementById('clearSelectionBtn'),
+      bubbleContainer: document.getElementById('bubbleContainer'),
+      rankBadge: document.getElementById('rankBadge'),
+      finalScore: document.getElementById('finalScore'),
+      finalCorrect: document.getElementById('finalCorrect'),
+      finalMaxCombo: document.getElementById('finalMaxCombo'),
+      reviewList: document.getElementById('reviewList'),
+    };
+
+    // =========================================================
+    // 初期化・UI描画（毎問シャッフル＆表示ゆらぎ）
+    // =========================================================
+    function rollDisplayNames() {
+      const names = {};
+      CHEMICALS.forEach((chem) => {
+        if (chem.id === 'h2o2') {
+          // 約35%の確率で「オキシドール」と表示
+          names[chem.id] = Math.random() < 0.35 ? 'オキシドール' : '過酸化水素水';
+        } else if (chem.id === 'metal') {
+          names[chem.id] = METAL_VARIANTS[Math.floor(Math.random() * METAL_VARIANTS.length)];
+        } else {
+          names[chem.id] = chem.baseName;
+        }
+      });
+      state.displayNames = names;
+    }
+
+    function buildChemicalButtons() {
+      el.liquidButtons.innerHTML = '';
+      el.solidButtons.innerHTML = '';
+
+      const liquids = shuffleArray(CHEMICALS.filter((c) => c.type === 'liquid'));
+      const solids = shuffleArray(CHEMICALS.filter((c) => c.type === 'solid'));
+
+      const renderGroup = (list, container) => {
+        list.forEach((chem) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.chemId = chem.id;
+          btn.className =
+            'chem-btn game-btn rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-2 sm:py-2.5 text-xs sm:text-sm font-extrabold text-slate-800 cursor-pointer';
+          btn.textContent = state.displayNames[chem.id] || chem.baseName;
+          btn.addEventListener('click', () => handleChemicalToggle(chem.id));
+          container.appendChild(btn);
+        });
+      };
+
+      renderGroup(liquids, el.liquidButtons);
+      renderGroup(solids, el.solidButtons);
+    }
+
+    function buildMethodButtons() {
+      el.methodButtons.innerHTML = '';
+      const shuffledMethods = shuffleArray(COLLECTION_METHODS);
+
+      shuffledMethods.forEach((item) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.method = item.method;
+        btn.className =
+          'method-btn game-btn rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 p-3 text-center cursor-pointer';
+        btn.innerHTML = `
+          <div class="text-2xl mb-0.5">${item.icon}</div>
+          <div class="font-extrabold text-slate-900 text-sm sm:text-base">${item.method}</div>
+          <div class="text-[10px] sm:text-[11px] text-slate-600">${item.desc}</div>
+        `;
+        btn.addEventListener('click', () => selectCollection(item.method));
+        el.methodButtons.appendChild(btn);
+      });
+    }
+
+    function updateHud() {
+      el.scoreDisplay.textContent = state.score;
+      el.comboDisplay.textContent = state.combo;
+      const ceilTime = Math.max(0, Math.ceil(state.timeLeft));
+      el.timeDisplay.textContent = `${ceilTime}s`;
+
+      const ratio = Math.max(0, Math.min(1, state.timeLeft / GAME_DURATION));
+      el.timeBar.style.width = `${ratio * 100}%`;
+
+      const timeBox = el.timeDisplay.parentElement;
+      if (state.running && ceilTime <= 15) {
+        el.timeBar.className = 'h-full bg-rose-500 transition-[width,background-color] duration-150 rounded-full';
+        timeBox.classList.add('urgent-pulse', 'bg-rose-100', 'border-rose-400');
+        if (!state.urgentPlayed) {
+          state.urgentPlayed = true;
+          soundFX.playTone(980, 0.12, 'square', 0.06, 0);
+        }
+      } else {
+        el.timeBar.className = 'h-full bg-sky-500 transition-[width,background-color] duration-150 rounded-full';
+        timeBox.classList.remove('urgent-pulse', 'bg-rose-100', 'border-rose-400');
+      }
+    }
+
+    function showToast(message, tone = 'info') {
+      const toneClasses = {
+        success: 'bg-emerald-600',
+        error: 'bg-rose-600',
+        info: 'bg-slate-800',
+      };
+      el.toastBox.className = `toast-anim fixed top-20 left-1/2 z-50 px-4 py-2.5 rounded-2xl shadow-lg font-bold text-sm sm:text-base text-white pointer-events-none whitespace-nowrap ${toneClasses[tone] || toneClasses.info}`;
+      el.toastBox.textContent = message;
+      el.toastBox.classList.remove('hidden');
+
+      if (state.toastId) clearTimeout(state.toastId);
+      state.toastId = setTimeout(() => {
+        el.toastBox.classList.add('hidden');
+      }, 1300);
+    }
+
+    function triggerAvatarAnim(animClass, moodText, emojiOverride = null) {
+      el.customerAvatar.classList.remove('anim-jump', 'anim-shake');
+      void el.customerAvatar.offsetWidth; // リフローで再発火
+      if (animClass) el.customerAvatar.classList.add(animClass);
+      if (emojiOverride) el.customerAvatar.textContent = emojiOverride;
+      if (moodText) el.customerMoodText.textContent = moodText;
+    }
+
+    function spawnBubbles(isSuccess = true) {
+      const colors = isSuccess
+        ? ['rgba(56,189,248,0.75)', 'rgba(52,211,153,0.75)', 'rgba(250,204,21,0.75)']
+        : ['rgba(248,113,113,0.75)', 'rgba(148,163,184,0.75)'];
+
+      for (let i = 0; i < 10; i++) {
+        const b = document.createElement('span');
+        const size = 10 + Math.floor(Math.random() * 14);
+        b.className = 'bubble-particle';
+        b.style.width = `${size}px`;
+        b.style.height = `${size}px`;
+        b.style.left = `${15 + Math.random() * 70}%`;
+        b.style.background = colors[i % colors.length];
+        b.style.animationDelay = `${Math.random() * 0.25}s`;
+        el.bubbleContainer.appendChild(b);
+        setTimeout(() => b.remove(), 1150);
+      }
+    }
+
+    function refreshChemicalHighlights() {
+      const buttons = document.querySelectorAll('.chem-btn');
+      buttons.forEach((btn) => {
+        const id = btn.dataset.chemId;
+        const selected = state.selectedChemicalIds.includes(id);
+        if (selected) {
+          btn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-800');
+          btn.classList.add('border-sky-500', 'bg-sky-500', 'text-white');
+        } else {
+          btn.classList.remove('border-sky-500', 'bg-sky-500', 'text-white');
+          btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-800');
+        }
+      });
+
+      el.selectedPreview.textContent = `選択中：${state.selectedChemicalIds.length} / 2`;
+    }
+
+    function nextOrder() {
+      state.orderNumber += 1;
+      state.phase = 1;
+      state.selectedChemicalIds = [];
+      state.patienceLeft = PATIENCE_DURATION;
+
+      // 直前と違う気体を優先して抽選
+      const candidates = state.currentOrder
+        ? GAS_ORDERS.filter((g) => g.gas !== state.currentOrder.gas)
+        : GAS_ORDERS;
+      state.currentOrder = candidates[Math.floor(Math.random() * candidates.length)];
+      state.currentAvatar = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+
+      // 表示ゆらぎ＆ボタン位置シャッフル
+      rollDisplayNames();
+      buildChemicalButtons();
+      buildMethodButtons();
+
+      el.customerAvatar.textContent = state.currentAvatar;
+      el.customerAvatar.classList.remove('anim-jump', 'anim-shake');
+      el.customerMoodText.textContent = '注文待ち🙂';
+      el.orderCounter.textContent = `注文 #${state.orderNumber}`;
+      el.targetGasName.textContent = state.currentOrder.gas;
+
+      el.stepBadge.textContent = '第1段階：薬品を2つ選ぼう';
+      el.stepBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-sky-100 text-sky-800';
+      el.stepInstruction.textContent = 'を作る薬品を2つ選んでね';
+
+      el.phase1Panel.classList.remove('hidden');
+      el.phase2Panel.classList.add('hidden');
+      refreshChemicalHighlights();
+      updatePatienceBar();
+    }
+
+    function updatePatienceBar() {
+      const ratio = Math.max(0, state.patienceLeft / PATIENCE_DURATION);
+      el.patienceBar.style.width = `${ratio * 100}%`;
+
+      if (ratio > 0.6) {
+        el.patienceBar.className = 'h-full bg-emerald-500 transition-[width,background-color] duration-150 rounded-full';
+        el.patienceLabel.textContent = '余裕';
+        if (state.phase === 1) el.customerMoodText.textContent = '注文待ち🙂';
+      } else if (ratio > 0.3) {
+        el.patienceBar.className = 'h-full bg-amber-400 transition-[width,background-color] duration-150 rounded-full';
+        el.patienceLabel.textContent = 'ちょっと待ち';
+        if (state.phase === 1) el.customerMoodText.textContent = 'まだかな😐';
+      } else {
+        el.patienceBar.className = 'h-full bg-rose-500 transition-[width,background-color] duration-150 rounded-full';
+        el.patienceLabel.textContent = '急ぎ中！';
+        if (state.phase === 1) el.customerMoodText.textContent = '急いで〜😤';
+      }
+    }
+
+    // =========================================================
+    // ゲーム進行・判定ロジック
+    // =========================================================
+    function handleChemicalToggle(chemId) {
+      if (!state.running || state.phase !== 1) return;
+
+      soundFX.select();
+      const idx = state.selectedChemicalIds.indexOf(chemId);
+      if (idx >= 0) {
+        state.selectedChemicalIds.splice(idx, 1);
+        refreshChemicalHighlights();
+        return;
+      }
+
+      state.selectedChemicalIds.push(chemId);
+      refreshChemicalHighlights();
+
+      if (state.selectedChemicalIds.length === 2) {
+        evaluatePhase1();
+      }
+    }
+
+    function formatChemicalsByIds(ids) {
+      return ids.map((id) => state.displayNames[id] || id).join(' ＋ ');
+    }
+
+    function evaluatePhase1() {
+      const targetSet = new Set(state.currentOrder.chemicalIds);
+      const selectedSet = new Set(state.selectedChemicalIds);
+      const isCorrect =
+        targetSet.size === selectedSet.size &&
+        [...targetSet].every((id) => selectedSet.has(id));
+
+      if (isCorrect) {
+        // 第2段階へ進む
+        soundFX.stepOk();
+        state.phase = 2;
+        el.phase1Panel.classList.add('hidden');
+        el.phase2Panel.classList.remove('hidden');
+        el.phase2Chemicals.textContent = `選んだ薬品：${formatChemicalsByIds(state.currentOrder.chemicalIds)}`;
+
+        el.stepBadge.textContent = '第2段階：集め方を選ぼう';
+        el.stepBadge.className = 'inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        el.stepInstruction.textContent = 'の集め方を1つ選んでね';
+        triggerAvatarAnim('anim-jump', '集め方は？🤔');
+      } else {
+        // 第1段階ミス：-50点・コンボリセット・履歴記録・次の注文へ
+        soundFX.wrong();
+        state.score -= 50;
+        state.combo = 0;
+        state.mistakes.push({
+          gas: state.currentOrder.gas,
+          reason: '薬品の組み合わせミス',
+          userAnswer: formatChemicalsByIds(state.selectedChemicalIds),
+          correctAnswer: `${formatChemicalsByIds(state.currentOrder.chemicalIds)}（集め方：${state.currentOrder.methodLabel}）`,
+        });
+        updateHud();
+        triggerAvatarAnim('anim-shake', 'ちがうよ〜😱💦');
+        spawnBubbles(false);
+        showToast(`ミス！-50点（正解：${formatChemicalsByIds(state.currentOrder.chemicalIds)}）`, 'error');
+        setTimeout(() => {
+          if (state.running) nextOrder();
+        }, 550);
+      }
+    }
+
+    function handleMethodSelect(method) {
+      if (!state.running || state.phase !== 2) return;
+
+      const isCorrect = state.currentOrder.methods.includes(method);
+      if (isCorrect) {
+        state.combo += 1;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        state.completedCount += 1;
+        const bonus = state.combo * 15;
+        const gained = 100 + bonus;
+        state.score += gained;
+
+        soundFX.correct();
+        updateHud();
+        triggerAvatarAnim('anim-jump', '最高！😄✨');
+        spawnBubbles(true);
+        showToast(`納品成功！+${gained}点（${state.combo}コンボ）`, 'success');
+      } else {
+        soundFX.wrong();
+        state.score -= 50;
+        state.combo = 0;
+        state.mistakes.push({
+          gas: state.currentOrder.gas,
+          reason: '集め方ミス',
+          userAnswer: method,
+          correctAnswer: `${state.currentOrder.methodLabel}（薬品：${formatChemicalsByIds(state.currentOrder.chemicalIds)}）`,
+        });
+        updateHud();
+        triggerAvatarAnim('anim-shake', '集め方が違う〜💦');
+        spawnBubbles(false);
+        showToast(`集め方ミス！-50点（正解：${state.currentOrder.methodLabel}）`, 'error');
+      }
+
+      state.phase = 0; // 遷移中の二重押し防止
+      setTimeout(() => {
+        if (state.running) nextOrder();
+      }, 650);
+    }
+
+    function selectCollection(method) {
+      handleMethodSelect(method);
+    }
+
+    function startGame() {
+      soundFX.ensureContext();
+      state.running = true;
+      state.timeLeft = GAME_DURATION;
+      state.score = 0;
+      state.combo = 0;
+      state.maxCombo = 0;
+      state.completedCount = 0;
+      state.orderNumber = 0;
+      state.mistakes = [];
+      state.urgentPlayed = false;
+
+      updateHud();
+      el.startScreen.classList.add('hidden');
+      el.resultScreen.classList.add('hidden');
+      el.gameScreen.classList.remove('hidden');
+
+      nextOrder();
+
+      if (state.timerId) clearInterval(state.timerId);
+      const tickMs = 100;
+      state.timerId = setInterval(() => {
+        if (!state.running) return;
+        state.timeLeft -= tickMs / 1000;
+        state.patienceLeft -= tickMs / 1000;
+
+        if (state.patienceLeft <= 0 && state.phase !== 0) {
+          // 待ち時間切れ：軽く減点して次の注文へ
+          state.combo = 0;
+          state.score -= 20;
+          updateHud();
+          soundFX.wrong();
+          showToast('時間切れで帰っちゃった… -20点', 'error');
+          nextOrder();
+        } else {
+          updatePatienceBar();
+        }
+
+        updateHud();
+
+        if (state.timeLeft <= 0) {
+          endGame();
+        }
+      }, tickMs);
+    }
+
+    function endGame() {
+      state.running = false;
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      soundFX.gameOver();
+      updateHud();
+
+      el.gameScreen.classList.add('hidden');
+      el.resultScreen.classList.remove('hidden');
+
+      el.finalScore.textContent = state.score;
+      el.finalCorrect.textContent = state.completedCount;
+      el.finalMaxCombo.textContent = state.maxCombo;
+
+      // ランク称号
+      let rank = '見習いラボ員 🧪';
+      if (state.score >= 1200) rank = 'ノーベル気体マスター 🏆';
+      else if (state.score >= 800) rank = '主任研究員 🧑‍🔬';
+      else if (state.score >= 400) rank = '実験アシスタント ⚗️';
+      el.rankBadge.textContent = rank;
+
+      // 今日の復習リスト
+      el.reviewList.innerHTML = '';
+      if (state.mistakes.length === 0) {
+        el.reviewList.innerHTML =
+          '<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center text-sm font-bold text-emerald-800">🎉 ミスなし！完璧な実験でした！</div>';
+      } else {
+        state.mistakes.forEach((m) => {
+          const item = document.createElement('div');
+          item.className = 'rounded-2xl bg-rose-50/80 border border-rose-200 p-3 text-xs sm:text-sm';
+          item.innerHTML = `
+            <div class="flex items-center justify-between gap-2 font-extrabold text-rose-900 mb-0.5">
+              <span>${m.gas}</span>
+              <span class="text-[11px] bg-rose-100 px-2 py-0.5 rounded-full">${m.reason}</span>
+            </div>
+            <div class="text-slate-600">あなたの選択：${m.userAnswer || '（未選択）'}</div>
+            <div class="text-emerald-800 font-bold">正解：${m.correctAnswer}</div>
+          `;
+          el.reviewList.appendChild(item);
+        });
+      }
+    }
+
+    // =========================================================
+    // イベント登録・起動
+    // =========================================================
+    rollDisplayNames();
+    buildChemicalButtons();
+    buildMethodButtons();
+
+    el.startBtn.addEventListener('click', startGame);
+    el.retryBtn.addEventListener('click', startGame);
+
+    el.clearSelectionBtn.addEventListener('click', () => {
+      if (!state.running || state.phase !== 1) return;
+      soundFX.select();
+      state.selectedChemicalIds = [];
+      refreshChemicalHighlights();
+    });
+
+    el.muteBtn.addEventListener('click', () => {
+      soundFX.muted = !soundFX.muted;
+      el.muteBtn.textContent = soundFX.muted ? '🔇 OFF' : '🔊 ON';
+      if (!soundFX.muted) soundFX.select();
+    });
+  </script>
+</body>
+</html>
